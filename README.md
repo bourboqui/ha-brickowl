@@ -69,8 +69,8 @@ entity settings.
 | Sensor | Default | Notes |
 |---|---|---|
 | Inventory lots / pieces | on | |
-| Inventory value | on | Quantity × listed unit price |
-| Inventory cost basis | on | Quantity × *My Cost*; `lots_with_cost` attribute. Only created if your lots carry a cost |
+| Inventory value | on | Quantity × asking price (after any store sale), across all lots including unlisted ones |
+| Inventory cost basis | on | Quantity × *My Cost*; `lots_with_cost` attribute. Brick Owl leaves *My Cost* empty unless you fill it in, so this sensor only appears once some lots have one |
 | New / used pieces in inventory | off | |
 | Unlisted lots / pieces | off | Lots not for sale |
 

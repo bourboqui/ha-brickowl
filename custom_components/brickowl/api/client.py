@@ -41,9 +41,9 @@ STATUS_IDS: dict[str, str] = {
 ORDER_STATUSES: tuple[str, ...] = tuple(STATUS_IDS)
 _STATUS_NAMES = {v: k for k, v in STATUS_IDS.items()}
 
-# Inventory endpoint, with the older name as a fallback. Which one a store
-# key can use has not been confirmed against live data yet.
-INVENTORY_ENDPOINTS: tuple[str, ...] = ("inventory/list", "lot/list")
+# inventory/list returns only lots that are for sale unless active_only=0.
+# Confirmed against a live store on 2026-11-28 (lot/* methods return 404).
+INVENTORY_PARAMS: dict[str, str] = {"active_only": "0"}
 
 
 def _decimal(value: Any) -> Decimal | None:
@@ -108,8 +108,13 @@ def parse_order(raw: Mapping[str, Any], requested_status: str | None = None) -> 
 
 
 def parse_lot(raw: Mapping[str, Any]) -> Lot:
-    """Normalize one lot from inventory/list (or lot/list)."""
-    condition_raw = str(_first(raw, "full_con", "con", "condition") or "").lower()
+    """Normalize one lot from inventory/list.
+
+    ``con`` is "new" or "used"; ``full_con`` adds a grade ("usedg"). ``price``
+    is the current asking price after any store sale; ``base_price`` is the
+    price before it. ``my_cost`` is null unless the seller fills it in.
+    """
+    condition_raw = str(_first(raw, "con", "full_con", "condition") or "").lower()
     condition = (
         "new"
         if condition_raw.startswith("new")
@@ -121,7 +126,7 @@ def parse_lot(raw: Mapping[str, Any]) -> Lot:
     return Lot(
         lot_id=str(raw["lot_id"]),
         quantity=_int(_first(raw, "qty", "quantity")) or 0,
-        unit_price=_decimal(raw.get("price")),
+        unit_price=_decimal(_first(raw, "final_price", "price")),
         unit_cost=_decimal(raw.get("my_cost")),
         condition=condition,
         listed=for_sale is None or str(for_sale).lower() not in ("0", "false"),
@@ -204,17 +209,9 @@ class BrickOwlClient:
         return await self._get_orders(statuses, {"list_type": "customer"})
 
     async def async_get_inventory(self) -> list[Lot]:
-        """Return every lot in the store."""
-        last_error: MarketplaceNotSupportedError | None = None
-        for endpoint in INVENTORY_ENDPOINTS:
-            try:
-                data = await self._get(endpoint)
-            except MarketplaceNotSupportedError as err:
-                last_error = err
-                continue
-            return [parse_lot(raw) for raw in data or []]
-        assert last_error is not None
-        raise last_error
+        """Return every lot in the store, listed or not."""
+        data = await self._get("inventory/list", INVENTORY_PARAMS)
+        return [parse_lot(raw) for raw in data or []]
 
     async def async_validate(self) -> None:
         """Make one cheap call that fails if the key is wrong."""

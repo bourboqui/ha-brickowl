@@ -87,19 +87,13 @@ async def test_inventory(
     assert lots[1].condition == "used" and not lots[1].listed
     assert lots[1].unit_cost is None
     assert lots[2].condition == "new" and lots[2].listed
+    # Sale price, not the pre-sale base price.
+    assert lots[2].unit_price == Decimal("0.85")
+    # Unlisted lots are only returned with active_only=0.
+    assert aioclient_mock.mock_calls[0][1].query["active_only"] == "0"
 
 
-async def test_inventory_falls_back_to_lot_list(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
-) -> None:
-    aioclient_mock.get(re.compile(f"{BASE}/inventory/list.*"), status=404)
-    aioclient_mock.get(
-        re.compile(f"{BASE}/lot/list.*"), json=_load("inventory_list.json")
-    )
-    assert len(await _client(hass).async_get_inventory()) == 3
-
-
-async def test_inventory_neither_endpoint(
+async def test_inventory_not_supported(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     aioclient_mock.get(re.compile(f"{BASE}/.*"), status=404)
