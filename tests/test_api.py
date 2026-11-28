@@ -48,6 +48,8 @@ async def test_store_orders_one_unfiltered_call(
     query = aioclient_mock.mock_calls[0][1].query
     assert query["key"] == "test-key"
     assert "status" not in query and "list_type" not in query
+    assert query["limit"] == "5000"
+    assert aioclient_mock.mock_calls[0][3]["User-Agent"].startswith("ha-brickowl/")
 
     first, second = orders
     assert first.order_id == "7000001"
@@ -151,3 +153,27 @@ async def test_connection_error(
     aioclient_mock.get(re.compile(f"{BASE}/.*"), exc=TimeoutError())
     with pytest.raises(MarketplaceConnectionError):
         await _client(hass).async_get_store_orders(["Processing"])
+
+
+def test_user_agent_version_matches_manifest() -> None:
+    manifest = json.loads(
+        (
+            Path(__file__).parents[1] / "custom_components/brickowl/manifest.json"
+        ).read_text()
+    )
+    assert manifest["version"] == client_mod.VERSION
+    assert client_mod.USER_AGENT.startswith(f"ha-brickowl/{manifest['version']} ")
+
+
+async def test_order_list_at_cap_warns(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(client_mod, "ORDER_LIST_LIMIT", 2)
+    aioclient_mock.get(
+        re.compile(f"{BASE}/order/list.*"), json=_load("order_list.json")[:2]
+    )
+    await _client(hass).async_get_store_orders(["Processing"])
+    assert "maximum of 2 orders" in caplog.text

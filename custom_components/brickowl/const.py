@@ -39,7 +39,8 @@ ORDER_STATUSES: Final[tuple[str, ...]] = API_ORDER_STATUSES
 
 # Default status mapping.
 DEFAULT_OPEN_STATUSES: Final[tuple[str, ...]] = (
-    "Awaiting Payment",
+    "Pending",
+    "Payment Submitted",
     "Payment Received",
     "Processing",
     "Processed",
@@ -50,7 +51,8 @@ DEFAULT_TO_SHIP_STATUSES: Final[tuple[str, ...]] = ("Processing", "Processed")
 # Orders I placed as a buyer that have not shipped yet. "Shipped" is left out
 # because Brick Owl has no "filed" flag, so it would return every past purchase.
 DEFAULT_INBOUND_STATUSES: Final[tuple[str, ...]] = (
-    "Awaiting Payment",
+    "Pending",
+    "Payment Submitted",
     "Payment Received",
     "Processing",
     "Processed",

@@ -40,6 +40,23 @@ match.
   status IDs no longer matter. `list_type=customer` is recognised (it
   returned a different list from the store's).
 
+* **Brick Owl documentation** (supplied 2026-11-28; the docs page blocks
+  automated readers). Statuses by ID: 0 Pending, 1 Payment Submitted,
+  2 Payment Received, 3 Processing, 4 Processed, 5 Shipped, 6 Received,
+  7 On Hold, 8 Cancelled. `order/list` defaults to 500 results (maximum
+  5,000, with `offset`), and also takes `order_time`, `update_time` and
+  `sort_by`. Daily quotas per user: `order/list` 2,000, `inventory/list`
+  10,000, `webhook/register` 100; overall 600 requests a minute. No endpoint
+  or header reports usage. Terms: every request must send a User-Agent
+  unique to the tool, and personal data must be handled under GDPR.
+* **BrickLink documentation** (read 2026-11-28): no call limit is stated,
+  and no endpoint, header or response field reports usage. Push
+  notifications exist: BrickLink POSTs to a callback URL set on the API
+  registration page, or `GET /notifications` lists unread events. Events:
+  new order, a *buyer* changing an order's status, order items changed, new
+  message, new feedback. Seller-side status changes are not events.
+  Delivery is not guaranteed.
+
 ## Still unconfirmed
 
 * BrickLink: whether PAID and PACKED are the right "to pick" and "to ship"
@@ -50,9 +67,18 @@ match.
   purchases, so the list was empty.
 * Brick Owl: the format of `order_date` on the list. The parser accepts
   epoch seconds, ISO 8601 and "YYYY-MM-DD HH:MM:SS".
-* Brick Owl: the exact names of statuses not yet seen (Awaiting Payment,
-  Processed, On Hold, Cancelled, Pending Cancellation). A wrong name just
-  never matches; it does not cause errors.
+
+## Proposed, not built
+
+* **Push updates.** Brick Owl webhooks (order events, renewed daily, expire
+  after 7 days) and BrickLink callbacks could trigger an immediate order
+  refresh. Both need Home Assistant reachable from the internet, and
+  neither is guaranteed, so polling stays. BrickLink sends no event when the
+  seller moves an order to PACKED or SHIPPED, so its to-ship counts would
+  still rely on polling.
+* **API call counter.** Neither API reports usage, so the only option is a
+  sensor counting this integration's own calls per day, to compare with the
+  quota (Brick Owl `order/list`: 2,000 a day).
 
 ## Decisions to review later
 
@@ -68,7 +94,8 @@ match.
 * **Brick Owl reads the whole order list every refresh** (2026-11-28). One
   unfiltered call replaced one call per status. The list carries every
   order, so its size grows with the store's history (26 orders when probed).
-  Revisit for large stores: `limit=` or a status filter by name could cut
-  it down.
+  It requests the maximum of 5,000 orders and logs a warning if it gets
+  that many. Revisit for very large stores: `update_time` or `offset` could
+  cut it down.
 * **Brick Owl inbound leaves out Shipped**, because Brick Owl has no "filed"
   flag and Shipped would count every past purchase.

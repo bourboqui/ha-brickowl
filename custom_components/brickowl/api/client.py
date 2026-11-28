@@ -26,13 +26,18 @@ _LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://api.brickowl.com/v1"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60)
+# Brick Owl's terms require a User-Agent unique to the tool. Keep the
+# version in step with manifest.json (a test checks this).
+VERSION = "0.1.0"
+USER_AGENT = f"ha-brickowl/{VERSION} (+https://github.com/bourboqui/ha-brickowl)"
+# order/list returns at most 500 orders by default; 5,000 is the maximum.
+ORDER_LIST_LIMIT = 5000
 
-# Brick Owl order status names, in workflow order. Orders are matched by
-# name, so the numeric status_id never matters. Seen in live data
-# (2026-11-28): Payment Received, Processing, Shipped, Received. The rest
-# come from Brick Owl's documentation and have not been seen yet.
+# Brick Owl order status names, in workflow order (IDs 0-8 in Brick Owl's
+# docs). Orders are matched by name, so the numeric status_id never matters.
 ORDER_STATUSES: tuple[str, ...] = (
-    "Awaiting Payment",
+    "Pending",
+    "Payment Submitted",
     "Payment Received",
     "Processing",
     "Processed",
@@ -40,7 +45,6 @@ ORDER_STATUSES: tuple[str, ...] = (
     "Received",
     "On Hold",
     "Cancelled",
-    "Pending Cancellation",
 )
 
 # inventory/list returns only lots that are for sale unless active_only=0.
@@ -164,7 +168,10 @@ class BrickOwlClient:
         query = {**(params or {}), "key": self._api_key}
         try:
             async with self._session.get(
-                url, params=query, timeout=REQUEST_TIMEOUT
+                url,
+                params=query,
+                headers={"User-Agent": USER_AGENT},
+                timeout=REQUEST_TIMEOUT,
             ) as resp:
                 if resp.status == 429:
                     raise MarketplaceRateLimitError("HTTP 429 from Brick Owl")
@@ -195,13 +202,20 @@ class BrickOwlClient:
     ) -> list[Order]:
         """Read the whole order list once and keep the wanted statuses.
 
-        One unfiltered call replaces one call per status. Live data showed
-        the list is not paged (page= is ignored) and needs no status IDs.
+        One unfiltered call replaces one call per status, which matters
+        because order/list has a quota of 2,000 calls a day. The list is
+        capped at ORDER_LIST_LIMIT orders; past that, the oldest are missed.
         """
         wanted = set(statuses)
         if not wanted:
             return []
-        data = await self._get("order/list", extra)
+        data = await self._get("order/list", {**extra, "limit": str(ORDER_LIST_LIMIT)})
+        if len(data or []) >= ORDER_LIST_LIMIT:
+            _LOGGER.warning(
+                "Brick Owl returned the maximum of %s orders; older orders "
+                "may be missing from the counts",
+                ORDER_LIST_LIMIT,
+            )
         orders = (parse_order(raw) for raw in data or [])
         return list({o.order_id: o for o in orders if o.status in wanted}.values())
 

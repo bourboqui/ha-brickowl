@@ -88,22 +88,27 @@ Open **Settings → Devices & services → Brick Owl → Configure**:
 |---|---|---|
 | Order poll interval | 10 min | Minimum 5 |
 | Inventory poll interval | 60 min | Minimum 30 |
-| Open order statuses | Awaiting Payment, Payment Received, Processing, Processed, On Hold | |
+| Open order statuses | Pending, Payment Submitted, Payment Received, Processing, Processed, On Hold | |
 | To pick statuses | Payment Received | |
 | To ship statuses | Processing, Processed | |
 | Track inbound orders | on | Turn off if you never buy, to save API calls |
-| Inbound order statuses | Awaiting Payment … On Hold | Adding *Shipped* counts every past purchase, since Brick Owl has no "filed" flag |
+| Inbound order statuses | Pending … On Hold | Adding *Shipped* counts every past purchase, since Brick Owl has no "filed" flag |
 
 The default pick/ship mapping reflects one seller's workflow; adjust it to
 match yours.
 
 ## API usage
 
-Brick Owl documents a limit of roughly 600 requests a minute, far above what
-this integration uses. An order refresh reads the store's order list in one
-call (two with inbound tracking) and sorts the orders by status locally; an
-inventory refresh costs one call. At the defaults that is about 300 calls a
-day.
+Brick Owl allows 600 requests a minute and sets a daily quota per endpoint:
+2,000 a day for the order list and 10,000 for the inventory list. An order
+refresh reads the store's order list in one call (two with inbound tracking)
+and sorts the orders by status locally; an inventory refresh costs one call.
+At the defaults that is about 290 order-list calls a day, so other tools
+sharing your API key have about 1,700 left. Brick Owl does not report how
+many calls have been used.
+
+The order list returns at most 5,000 orders. Stores with more lose the
+oldest from the counts, and a warning is logged.
 
 Brick Owl's order list does not include a currency, so order values use your
 Home Assistant currency.
