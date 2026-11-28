@@ -92,7 +92,7 @@ Open **Settings → Devices & services → Brick Owl → Configure**:
 | To pick statuses | Payment Received | |
 | To ship statuses | Processing, Processed | |
 | Track inbound orders | on | Turn off if you never buy, to save API calls |
-| Inbound order statuses | Awaiting Payment … On Hold | Adding *Shipped* reads every past purchase, since Brick Owl has no "filed" flag |
+| Inbound order statuses | Awaiting Payment … On Hold | Adding *Shipped* counts every past purchase, since Brick Owl has no "filed" flag |
 
 The default pick/ship mapping reflects one seller's workflow; adjust it to
 match yours.
@@ -100,9 +100,13 @@ match yours.
 ## API usage
 
 Brick Owl documents a limit of roughly 600 requests a minute, far above what
-this integration uses. An order refresh costs one call per selected status
-(store and inbound statuses together: 10 at the defaults); an inventory
-refresh costs one call. At the defaults that is about 1,500 calls a day.
+this integration uses. An order refresh reads the store's order list in one
+call (two with inbound tracking) and sorts the orders by status locally; an
+inventory refresh costs one call. At the defaults that is about 300 calls a
+day.
+
+Brick Owl's order list does not include a currency, so order values use your
+Home Assistant currency.
 
 ## Attribution
 

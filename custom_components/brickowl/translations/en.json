@@ -40,13 +40,13 @@
           "inbound_statuses": "Inbound order statuses"
         },
         "data_description": {
-          "orders_interval": "Minutes between order checks (minimum 5). Each check uses one API call per selected status.",
+          "orders_interval": "Minutes between order checks (minimum 5). Each check uses one API call, or two with inbound tracking.",
           "inventory_interval": "Minutes between inventory checks (minimum 30).",
           "open_statuses": "Store orders in these statuses count as open.",
           "to_pick_statuses": "Store orders in these statuses count as waiting to be picked.",
           "to_ship_statuses": "Store orders in these statuses count as waiting to be shipped.",
           "fetch_inbound": "Also read orders you placed as a buyer. Turn off to save API calls.",
-          "inbound_statuses": "Orders you placed in these statuses count as inbound. Selecting Shipped reads every past purchase."
+          "inbound_statuses": "Orders you placed in these statuses count as inbound. Selecting Shipped counts every past purchase."
         }
       }
     }

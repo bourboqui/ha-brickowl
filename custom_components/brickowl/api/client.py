@@ -27,19 +27,21 @@ _LOGGER = logging.getLogger(__name__)
 BASE_URL = "https://api.brickowl.com/v1"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60)
 
-# Brick Owl order statuses (name -> status_id), in workflow order.
-STATUS_IDS: dict[str, str] = {
-    "Awaiting Payment": "1",
-    "Payment Received": "2",
-    "Processing": "3",
-    "Processed": "4",
-    "Shipped": "5",
-    "Cancelled": "6",
-    "On Hold": "8",
-    "Pending Cancellation": "9",
-}
-ORDER_STATUSES: tuple[str, ...] = tuple(STATUS_IDS)
-_STATUS_NAMES = {v: k for k, v in STATUS_IDS.items()}
+# Brick Owl order status names, in workflow order. Orders are matched by
+# name, so the numeric status_id never matters. Seen in live data
+# (2026-11-28): Payment Received, Processing, Shipped, Received. The rest
+# come from Brick Owl's documentation and have not been seen yet.
+ORDER_STATUSES: tuple[str, ...] = (
+    "Awaiting Payment",
+    "Payment Received",
+    "Processing",
+    "Processed",
+    "Shipped",
+    "Received",
+    "On Hold",
+    "Cancelled",
+    "Pending Cancellation",
+)
 
 # inventory/list returns only lots that are for sale unless active_only=0.
 # Confirmed against a live store on 2026-11-28 (lot/* methods return 404).
@@ -64,14 +66,24 @@ def _int(value: Any) -> int | None:
         return None
 
 
-def _datetime(iso: Any, epoch: Any) -> datetime | None:
-    if isinstance(iso, str) and iso:
+def _datetime(*values: Any) -> datetime | None:
+    """Return the first value that parses as a time.
+
+    Accepts ISO 8601 strings, "YYYY-MM-DD HH:MM:SS" (taken as UTC) and Unix
+    epoch seconds, since Brick Owl uses all of them across endpoints.
+    """
+    for value in values:
+        if value is None or value == "":
+            continue
+        text = str(value).strip()
+        if text.isdigit():
+            return datetime.fromtimestamp(int(text), UTC)
         try:
-            return datetime.fromisoformat(iso)
+            parsed = datetime.fromisoformat(text)
         except ValueError:
-            pass
-    seconds = _int(epoch)
-    return datetime.fromtimestamp(seconds, UTC) if seconds else None
+            continue
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    return None
 
 
 def _first(raw: Mapping[str, Any], *keys: str) -> Any:
@@ -81,20 +93,18 @@ def _first(raw: Mapping[str, Any], *keys: str) -> Any:
     return None
 
 
-def parse_order(raw: Mapping[str, Any], requested_status: str | None = None) -> Order:
+def parse_order(raw: Mapping[str, Any]) -> Order:
     """Normalize one order from order/list or order/view.
 
-    The list endpoint may omit fields that order/view has, so every field
-    falls back to alternatives and finally to None.
+    order/list returns only order_id, order_date, status, status_id,
+    total_lots, total_quantity and base_order_total; order/view has more.
+    Every field falls back to alternatives and finally to None.
     """
-    status = raw.get("status")
-    if status not in STATUS_IDS:
-        status = _STATUS_NAMES.get(str(raw.get("status_id", "")), requested_status)
     return Order(
         order_id=str(raw["order_id"]),
-        status=str(status or ""),
+        status=str(raw.get("status") or ""),
         date_ordered=_datetime(
-            raw.get("iso_order_time"), _first(raw, "order_time", "order_date")
+            raw.get("iso_order_time"), raw.get("order_time"), raw.get("order_date")
         ),
         date_status_changed=_datetime(
             raw.get("iso_updated_time"), raw.get("updated_time")
@@ -183,18 +193,17 @@ class BrickOwlClient:
     async def _get_orders(
         self, statuses: Iterable[str], extra: Mapping[str, str]
     ) -> list[Order]:
-        orders: dict[str, Order] = {}
-        for status in dict.fromkeys(statuses):
-            status_id = STATUS_IDS.get(status)
-            if status_id is None:
-                continue
-            data = await self._get("order/list", {**extra, "status": status_id})
-            for raw in data or []:
-                order = parse_order(raw, requested_status=status)
-                # Filter locally too, in case the API ignores the status filter.
-                if order.status == status:
-                    orders[order.order_id] = order
-        return list(orders.values())
+        """Read the whole order list once and keep the wanted statuses.
+
+        One unfiltered call replaces one call per status. Live data showed
+        the list is not paged (page= is ignored) and needs no status IDs.
+        """
+        wanted = set(statuses)
+        if not wanted:
+            return []
+        data = await self._get("order/list", extra)
+        orders = (parse_order(raw) for raw in data or [])
+        return list({o.order_id: o for o in orders if o.status in wanted}.values())
 
     async def async_get_store_orders(self, statuses: Iterable[str]) -> list[Order]:
         """Return orders received as a seller, in the given statuses."""
@@ -203,8 +212,9 @@ class BrickOwlClient:
     async def async_get_inbound_orders(self, statuses: Iterable[str]) -> list[Order]:
         """Return orders placed as a buyer, in the given statuses.
 
-        Uses ``list_type=customer``, which has not been confirmed against
-        live data yet.
+        Uses ``list_type=customer``. Live data showed Brick Owl recognises
+        it (it returned a different list from the store's), but the test
+        account had no purchases, so the contents are unconfirmed.
         """
         return await self._get_orders(statuses, {"list_type": "customer"})
 
@@ -215,4 +225,4 @@ class BrickOwlClient:
 
     async def async_validate(self) -> None:
         """Make one cheap call that fails if the key is wrong."""
-        await self._get("order/list", {"status": STATUS_IDS["Awaiting Payment"]})
+        await self._get("order/list", {"limit": "1"})

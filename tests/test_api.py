@@ -34,43 +34,67 @@ def _client(hass: HomeAssistant) -> BrickOwlClient:
     return BrickOwlClient(async_get_clientsession(hass), api_key="test-key")
 
 
-async def test_store_orders_one_call_per_status(
+async def test_store_orders_one_unfiltered_call(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     aioclient_mock.get(
-        re.compile(f"{BASE}/order/list.*status=2.*|{BASE}/order/list.*key=.*status=2"),
-        json=_load("order_list_payment_received.json"),
+        re.compile(f"{BASE}/order/list.*"), json=_load("order_list.json")
     )
-    aioclient_mock.get(re.compile(f"{BASE}/order/list.*"), json=[])
     orders = await _client(hass).async_get_store_orders(
         ["Payment Received", "Processing", "Not A Status"]
     )
 
-    assert aioclient_mock.call_count == 2  # unknown status skipped
-    queries = [call[1].query for call in aioclient_mock.mock_calls]
-    assert [q["status"] for q in queries] == ["2", "3"]
-    assert all(q["key"] == "test-key" for q in queries)
-    assert all("list_type" not in q for q in queries)
+    assert aioclient_mock.call_count == 1
+    query = aioclient_mock.mock_calls[0][1].query
+    assert query["key"] == "test-key"
+    assert "status" not in query and "list_type" not in query
 
     first, second = orders
     assert first.order_id == "7000001"
     assert first.status == "Payment Received"
     assert (first.lots, first.pieces) == (3, 12)
-    assert first.subtotal == Decimal("10.50")
-    assert first.currency == "USD"
-    assert first.date_ordered is not None and first.date_ordered.tzinfo is not None
+    assert first.grand_total == Decimal("15.50")
+    assert first.currency is None  # not in the list; HA's currency is used
     assert not hasattr(first, "buyer_name")
-    # Falls back to status_id, epoch time and base_order_total.
-    assert second.status == "Payment Received"
-    assert second.date_ordered is not None and second.date_ordered.year == 2025
-    assert second.subtotal == Decimal("4.25")
+    # order_date as epoch seconds and as "YYYY-MM-DD HH:MM:SS".
+    assert first.date_ordered is not None and first.date_ordered.tzinfo is not None
+    assert second.status == "Processing"
+    assert second.date_ordered is not None
+    assert (second.date_ordered.day, second.date_ordered.hour) == (21, 9)
+    assert second.date_ordered.tzinfo is not None
+
+
+async def test_no_statuses_makes_no_call(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    assert await _client(hass).async_get_store_orders([]) == []
+    assert aioclient_mock.call_count == 0
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-11-01T12:00:00+00:00", (2026, 11, 1, 12)),
+        ("2026-11-01 12:00:00", (2026, 11, 1, 12)),
+        ("1795898631", (2026, 11, 28, 20)),
+        ("not a date", None),
+        ("", None),
+    ],
+)
+def test_datetime_formats(value: str, expected) -> None:
+    parsed = client_mod._datetime(value)
+    if expected is None:
+        assert parsed is None
+    else:
+        assert parsed is not None and parsed.tzinfo is not None
+        assert (parsed.year, parsed.month, parsed.day, parsed.hour) == expected
 
 
 async def test_inbound_orders_use_customer_list(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     aioclient_mock.get(re.compile(f"{BASE}/order/list.*"), json=[])
-    await _client(hass).async_get_inbound_orders(["Processing"])
+    assert await _client(hass).async_get_inbound_orders(["Processing"]) == []
     assert aioclient_mock.mock_calls[0][1].query["list_type"] == "customer"
 
 
