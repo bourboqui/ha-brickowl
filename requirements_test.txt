@@ -1,0 +1,6 @@
+# Pins Home Assistant 2026.10.4. Bump this to move the tested HA version,
+# and keep hacs.json "homeassistant" in step.
+pytest-homeassistant-custom-component==0.13.375
+pytest-cov
+ruff==0.17.6
+mypy==2.4.1

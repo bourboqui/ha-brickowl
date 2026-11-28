@@ -1,0 +1,132 @@
+# Brick Owl for Home Assistant
+
+Brings your Brick Owl store into Home Assistant: open orders, what is waiting
+to be picked or shipped, orders you placed as a buyer, and your inventory's
+size, listed value and cost basis. It only reads data. What you do with it
+(dashboards, notifications, automations) is up to you.
+
+> **Not affiliated with Brick Owl, BrickLink or the LEGO Group.** LEGO is a
+> trademark of the LEGO Group, which does not sponsor, authorize or endorse
+> this project. Data comes from the [Brick Owl](https://www.brickowl.com) API.
+
+A sibling integration, [BrickLink for Home Assistant](https://github.com/bourboqui/ha-bricklink),
+offers the same sensors for BrickLink stores.
+
+## Installation
+
+### HACS (recommended)
+
+1. In HACS, open the menu (⋮) → **Custom repositories**, add
+   `https://github.com/bourboqui/ha-brickowl` as an **Integration**.
+   (Once this repository is in the HACS default list, you can skip this step
+   and just search for "Brick Owl".)
+2. Install **Brick Owl** and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → Brick Owl**.
+
+### Manual
+
+Copy `custom_components/brickowl` into your Home Assistant
+`config/custom_components/` folder and restart.
+
+## Getting an API key
+
+In your Brick Owl store, open **Store settings → API Keys** and create a key
+that can read orders and inventory. Enter it when adding the integration.
+
+## Sensors
+
+All entities belong to one service device named after the store. Every entity
+can be disabled; those marked *off* start disabled and can be turned on in the
+entity settings.
+
+### Orders you received
+
+| Sensor | Default | Notes |
+|---|---|---|
+| Open orders | on | Attributes: `by_status` counts and an `orders` list (ID, status, date, lots, pieces, subtotal; up to 50, newest first) |
+| Open order lots / pieces | on | |
+| Open order value | on | Sum of order subtotals |
+| Orders to pick | on | With `orders` list |
+| Lots to pick / Pieces to pick | on | |
+| Value to pick | off | |
+| Orders to ship | on | With `orders` list |
+| Lots to ship / Pieces to ship | on | |
+| Value to ship | off | |
+| Latest open order | on | Timestamp of the newest open order; `order_id` attribute. Changes when a new order arrives |
+| Oldest order to ship | on | Timestamp, handy for "ship within N days" reminders |
+| Oldest order to pick | off | |
+| Orders *STATUS* | off | One per status in your mapping |
+
+### Orders you placed (inbound)
+
+| Sensor | Default |
+|---|---|
+| Inbound orders (with `by_status` and `orders`) | on |
+| Inbound lots / pieces / value | off |
+
+### Inventory
+
+| Sensor | Default | Notes |
+|---|---|---|
+| Inventory lots / pieces | on | |
+| Inventory value | on | Quantity × listed unit price |
+| Inventory cost basis | on | Quantity × *My Cost*; `lots_with_cost` attribute. Only created if your lots carry a cost |
+| New / used pieces in inventory | off | |
+| Unlisted lots / pieces | off | Lots not for sale |
+
+### Buttons
+
+**Refresh orders** and **Refresh inventory** fetch fresh data immediately.
+
+No buyer names, addresses or emails are read into Home Assistant.
+
+## Options
+
+Open **Settings → Devices & services → Brick Owl → Configure**:
+
+| Option | Default | |
+|---|---|---|
+| Order poll interval | 10 min | Minimum 5 |
+| Inventory poll interval | 60 min | Minimum 30 |
+| Open order statuses | Awaiting Payment, Payment Received, Processing, Processed, On Hold | |
+| To pick statuses | Payment Received | |
+| To ship statuses | Processing, Processed | |
+| Track inbound orders | on | Turn off if you never buy, to save API calls |
+| Inbound order statuses | Awaiting Payment … On Hold | Adding *Shipped* reads every past purchase, since Brick Owl has no "filed" flag |
+
+The default pick/ship mapping reflects one seller's workflow; adjust it to
+match yours.
+
+## API usage
+
+Brick Owl documents a limit of roughly 600 requests a minute, far above what
+this integration uses. An order refresh costs one call per selected status
+(store and inbound statuses together: 10 at the defaults); an inventory
+refresh costs one call. At the defaults that is about 1,500 calls a day.
+
+## Attribution
+
+Brick Owl asks API users to credit Brick Owl and link to it when showing its
+catalog data. These sensors show only your own counts and totals, not catalog
+data, but every entity still carries the attribution
+"Data provided by Brick Owl (https://www.brickowl.com)". If you build
+dashboards that show Brick Owl catalog details, keep the credit and link.
+
+## Troubleshooting
+
+* **Re-authentication requested:** Brick Owl rejected the API key. Create a
+  new key and enter it.
+* **Inbound sensors unavailable:** the purchases request failed; the log says
+  why. The store sensors keep working. Reading purchases uses an endpoint
+  option that has not been confirmed yet; turn off *Track inbound orders* if
+  it does not work for your account.
+* Download diagnostics from the integration page when opening an issue.
+  They contain counts and settings only, never your key.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[Apache 2.0](LICENSE).

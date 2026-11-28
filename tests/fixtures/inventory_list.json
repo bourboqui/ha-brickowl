@@ -1,0 +1,5 @@
+[
+  {"lot_id": "500001", "boid": "000000-1", "type": "Part", "con": "new", "full_con": "new", "qty": "100", "price": "0.050", "my_cost": "0.010", "for_sale": "1"},
+  {"lot_id": "500002", "boid": "000000-2", "type": "Part", "full_con": "usedgood", "qty": "7", "price": "0.200", "for_sale": "0"},
+  {"lot_id": "500003", "boid": "000000-3", "type": "Part", "condition": "New", "quantity": 2, "price": "1.00"}
+]
