@@ -1,0 +1,6 @@
+# Every issue goes through a form; blank issues are turned off.
+blank_issues_enabled: false
+contact_links:
+  - name: Home Assistant help
+    url: https://community.home-assistant.io/
+    about: Questions about Home Assistant itself, dashboards or automations.

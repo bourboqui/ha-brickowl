@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a new sensor, button, option or other improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Issues are **public**, so leave out customer
+        data and credentials.
+
+        This integration only reads data from the marketplace API, so it
+        cannot change orders or inventory.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task or question you want Home Assistant to help with.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: The sensor, attribute, button or option you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+      description: A workaround, template sensor or another tool, if any.
+  - type: dropdown
+    id: marketplaces
+    attributes:
+      label: Which marketplaces should it cover?
+      description: BrickLink and Brick Owl are kept in step where both APIs allow it.
+      options:
+        - Both BrickLink and Brick Owl
+        - BrickLink only
+        - Brick Owl only
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this has not been requested.
+          required: true

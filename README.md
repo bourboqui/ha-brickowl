@@ -161,8 +161,12 @@ dashboards that show Brick Owl catalog details, keep the credit and link.
   why. The store sensors keep working. Reading purchases uses an endpoint
   option that has not been confirmed yet; turn off *Track inbound orders* if
   it does not work for your account.
-* Download diagnostics from the integration page when opening an issue.
-  They contain counts and settings only, never your key.
+* To report a bug or ask for a feature, [open an issue](https://github.com/bourboqui/ha-brickowl/issues/new/choose)
+  and fill in the form. Home Assistant's log page also links there from this
+  integration's errors. Attach diagnostics (integration page → ⋮ →
+  **Download diagnostics**); they contain counts and settings only, never
+  your key. Issues are public, so remove customer details from anything you
+  paste.
 
 ## Contributing
 
