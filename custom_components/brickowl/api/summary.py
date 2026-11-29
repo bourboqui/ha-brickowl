@@ -20,14 +20,26 @@ MAX_LISTED_ORDERS = 50
 
 
 def _sum_optional(values: Iterable[int | None]) -> int | None:
-    """Sum the known values; None when no value is known at all."""
+    """Sum the known values.
+
+    No orders at all is a real zero. None only when there are orders but
+    none of them reports the number.
+    """
+    values = list(values)
     known = [v for v in values if v is not None]
+    if not values:
+        return 0
     return sum(known) if known else None
 
 
 @dataclass(frozen=True, slots=True)
 class OrderGroup:
-    """Totals for a set of orders."""
+    """Totals for a set of orders.
+
+    ``currency`` is None when the orders do not say which currency they are
+    in (Brick Owl's order list does not); the sensors then show the store's
+    or Home Assistant's currency.
+    """
 
     count: int
     lots: int | None
@@ -43,18 +55,23 @@ class OrderGroup:
     @classmethod
     def from_orders(cls, orders: Sequence[Order]) -> OrderGroup:
         """Build totals from a list of orders."""
-        by_currency: dict[str, Decimal] = {}
+        # Orders that do not name a currency are totalled under None.
+        totals: dict[str | None, Decimal] = {}
         for order in orders:
-            if order.subtotal is None or order.currency is None:
+            if order.subtotal is None:
                 continue
-            by_currency[order.currency] = (
-                by_currency.get(order.currency, Decimal(0)) + order.subtotal
+            totals[order.currency] = (
+                totals.get(order.currency, Decimal(0)) + order.subtotal
             )
-        # A single-number value only makes sense in one currency.
+        by_currency = {k: v for k, v in totals.items() if k is not None}
+        # A single-number value only makes sense in one currency. No orders
+        # is a value of zero; orders without any amount leave it unknown.
         value: Decimal | None = None
         currency: str | None = None
-        if len(by_currency) == 1:
-            currency, value = next(iter(by_currency.items()))
+        if not orders:
+            value = Decimal(0)
+        elif len(totals) == 1:
+            currency, value = next(iter(totals.items()))
         dated = sorted(
             ((o.date_ordered, o) for o in orders if o.date_ordered is not None),
             key=lambda pair: pair[0],

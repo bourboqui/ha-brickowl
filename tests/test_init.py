@@ -8,7 +8,7 @@ import importlib
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
@@ -79,6 +79,48 @@ async def test_sensors(hass: HomeAssistant, fake_client, config_entry) -> None:
     cost = _state(hass, config_entry, "inventory_cost")
     assert cost.state == "4.50"
     assert cost.attributes["unit_of_measurement"] == "USD"
+
+
+async def test_no_orders_shows_zero(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    """With nothing open, counts and values are 0; order times are unknown."""
+    hass.config.currency = "USD"
+    fake_client.store_orders = []
+    await _setup(hass, config_entry)
+
+    for key in (
+        "open_orders",
+        "open_order_lots",
+        "open_order_pieces",
+        "to_pick_orders",
+        "to_pick_lots",
+        "to_pick_pieces",
+        "to_ship_orders",
+        "to_ship_lots",
+        "to_ship_pieces",
+    ):
+        assert _state(hass, config_entry, key).state == "0", key
+    value = _state(hass, config_entry, "open_order_value")
+    assert float(value.state) == 0
+    assert value.attributes["unit_of_measurement"] == "USD"
+    for key in ("last_order", "oldest_to_ship"):
+        assert _state(hass, config_entry, key).state == STATE_UNKNOWN, key
+
+
+async def test_value_without_order_currency(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    """Brick Owl's order list has amounts but no currency."""
+    hass.config.currency = "USD"
+    fake_client.store_orders = [
+        replace(o, currency=None) for o in fake_client.store_orders
+    ]
+    await _setup(hass, config_entry)
+
+    value = _state(hass, config_entry, "open_order_value")
+    assert value.state == "45.75"
+    assert value.attributes["unit_of_measurement"] == "USD"
 
 
 @pytest.mark.parametrize(

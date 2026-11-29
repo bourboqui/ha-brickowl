@@ -49,12 +49,40 @@ def test_inbound_failure_is_none() -> None:
     assert _summarize(inbound=None).inbound is None
 
 
-def test_empty_group() -> None:
+def test_empty_group_is_zero() -> None:
     s = _summarize(store=[])
-    assert s.open.count == 0
-    assert s.open.lots is None
-    assert s.open.value is None
-    assert s.open.oldest is None
+    for group in (s.open, s.to_pick, s.to_ship):
+        assert (group.count, group.lots, group.pieces) == (0, 0, 0)
+        assert group.value == Decimal(0)
+        assert group.currency is None
+        # No order means no date: timestamps stay unknown.
+        assert group.oldest is None and group.newest is None
+
+
+def test_unreported_numbers_stay_unknown() -> None:
+    blank = replace(
+        make_order("9", PICK, 1, 1, 1, "3.00"), lots=None, pieces=None, subtotal=None
+    )
+    s = _summarize(store=[blank])
+    assert s.to_pick.count == 1
+    assert (s.to_pick.lots, s.to_pick.pieces, s.to_pick.value) == (None, None, None)
+
+
+def test_value_without_currency() -> None:
+    """Brick Owl's order list has amounts but no currency."""
+    orders = [replace(o, currency=None) for o in STORE_ORDERS]
+    s = _summarize(store=orders)
+    assert s.open.value == Decimal("45.75")
+    assert s.open.currency is None
+    assert s.open.value_by_currency == {}
+
+
+def test_value_with_and_without_currency_is_unknown() -> None:
+    orders = [
+        *STORE_ORDERS,
+        replace(make_order("9", PICK, 1, 1, 1, "3"), currency=None),
+    ]
+    assert _summarize(store=orders).to_pick.value is None
 
 
 def test_mixed_currency_has_no_single_value() -> None:

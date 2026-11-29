@@ -28,7 +28,7 @@ BASE_URL = "https://api.brickowl.com/v1"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60)
 # Brick Owl's terms require a User-Agent unique to the tool. Keep the
 # version in step with manifest.json (a test checks this).
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 USER_AGENT = f"ha-brickowl/{VERSION} (+https://github.com/bourboqui/ha-brickowl)"
 # order/list returns at most 500 orders by default; 5,000 is the maximum.
 ORDER_LIST_LIMIT = 5000
