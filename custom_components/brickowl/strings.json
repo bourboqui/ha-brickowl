@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Connect your Brick Owl store",
-        "description": "Enter an API key from your Brick Owl store's API Keys page. The key needs permission to read orders and inventory. See [Brick Owl's API documentation]({credentials_url}) for details.",
+        "description": "Open [Brick Owl's API documentation]({credentials_url}) while signed in to your store, click the **API Keys** link at the top of the page, and create a key that can read orders and inventory. Paste it here.",
         "data": {
           "api_key": "API key"
         }
       },
       "reauth_confirm": {
         "title": "Re-enter Brick Owl API key",
-        "description": "Brick Owl rejected the stored API key. Enter the current one.",
+        "description": "Brick Owl rejected the stored API key. Enter the current one, or create a new one from the **API Keys** link at the top of [Brick Owl's API documentation]({credentials_url}).",
         "data": {
           "api_key": "[%key:component::brickowl::config::step::user::data::api_key%]"
         }
