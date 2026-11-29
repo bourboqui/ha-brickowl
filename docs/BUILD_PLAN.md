@@ -65,6 +65,8 @@ match.
   the first setup in Home Assistant.
 * Brick Owl: what `list_type=customer` returns. The test account had no
   purchases, so the list was empty.
+* Brick Owl: whether `base_order_total`, used for order value, includes
+  shipping. BrickLink's value is the item subtotal, without shipping.
 * Brick Owl: the format of `order_date` on the list. The parser accepts
   epoch seconds, ISO 8601 and "YYYY-MM-DD HH:MM:SS".
 
@@ -99,3 +101,9 @@ match.
   cut it down.
 * **Brick Owl inbound leaves out Shipped**, because Brick Owl has no "filed"
   flag and Shipped would count every past purchase.
+* **No orders shows 0; order value without a currency** (2026-11-29). An
+  empty group reports 0 orders, lots, pieces and value, not unknown; the
+  "latest" and "oldest" times stay unknown, since there is no date to show.
+  Brick Owl's order list has no currency, so its order value is shown in
+  Home Assistant's currency (Settings → System → General). Revisit if a
+  store sells in a currency other than Home Assistant's.
