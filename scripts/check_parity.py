@@ -36,6 +36,7 @@ SHARED = [
     ".github/workflows/tests.yml",
     ".github/workflows/validate.yml",
     ".github/CODEOWNERS",
+    ".github/FUNDING.yml",
     ".gitignore",
     "pyproject.toml",
     "requirements_test.txt",

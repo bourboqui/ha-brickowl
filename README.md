@@ -168,6 +168,13 @@ dashboards that show Brick Owl catalog details, keep the credit and link.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Support
+
+If this integration saves you time, you can
+[buy me a coffee](https://buymeacoffee.com/bourboqui).
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/bourboqui)
+
 ## License
 
 [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for trademark notices.
