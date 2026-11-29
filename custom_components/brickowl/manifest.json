@@ -1,0 +1,12 @@
+{
+  "domain": "brickowl",
+  "name": "Brick Owl",
+  "codeowners": ["@bourboqui"],
+  "config_flow": true,
+  "documentation": "https://github.com/bourboqui/ha-brickowl",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/bourboqui/ha-brickowl/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

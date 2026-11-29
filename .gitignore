@@ -1,0 +1,23 @@
+# Credentials and live API captures: never commit these.
+BL-Cred.json
+BO-cert.json
+api_snapshots/
+*.local.json
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

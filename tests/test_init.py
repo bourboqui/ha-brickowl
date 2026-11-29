@@ -1,0 +1,283 @@
+"""Setup, sensor, button and diagnostics tests. Identical in both repos."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import timedelta
+import importlib
+
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+from pytest_homeassistant_custom_component.components.diagnostics import (
+    get_diagnostics_for_config_entry,
+)
+
+from .common import PKG, C
+from .conftest import CREDENTIALS, OPEN_ONLY, PICK, SHIP
+
+api = importlib.import_module(f"{PKG}.api")
+
+
+def _eid(hass: HomeAssistant, entry, key: str, platform: str = "sensor") -> str:
+    entity_id = er.async_get(hass).async_get_entity_id(
+        platform, C.DOMAIN, f"{entry.unique_id}_{key}"
+    )
+    assert entity_id, f"no entity for {key}"
+    return entity_id
+
+
+def _state(hass: HomeAssistant, entry, key: str):
+    return hass.states.get(_eid(hass, entry, key))
+
+
+async def _setup(hass: HomeAssistant, entry) -> None:
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_sensors(hass: HomeAssistant, fake_client, config_entry) -> None:
+    await _setup(hass, config_entry)
+    assert config_entry.state is ConfigEntryState.LOADED
+
+    assert _state(hass, config_entry, "open_orders").state == "4"
+    attrs = _state(hass, config_entry, "open_orders").attributes
+    assert attrs["by_status"] == {PICK: 2, SHIP: 1, OPEN_ONLY: 1}
+    assert [o["order_id"] for o in attrs["orders"]] == ["1004", "1002", "1001", "1003"]
+    assert "buyer_name" not in attrs["orders"][0]
+    assert attrs["attribution"] == C.ATTRIBUTION
+
+    assert _state(hass, config_entry, "open_order_pieces").state == "66"
+    value = _state(hass, config_entry, "open_order_value")
+    assert value.state == "45.75"
+    assert value.attributes["unit_of_measurement"] == "USD"
+
+    assert _state(hass, config_entry, "to_pick_orders").state == "2"
+    assert _state(hass, config_entry, "to_pick_lots").state == "4"
+    assert _state(hass, config_entry, "to_ship_orders").state == "1"
+    assert _state(hass, config_entry, "to_ship_pieces").state == "50"
+    assert (
+        _state(hass, config_entry, "oldest_to_ship").state
+        == "2026-11-18T12:00:00+00:00"
+    )
+    last = _state(hass, config_entry, "last_order")
+    assert last.attributes["order_id"] == "1004"
+    assert _state(hass, config_entry, "inbound_orders").state == "1"
+
+    assert _state(hass, config_entry, "inventory_lots").state == "3"
+    assert _state(hass, config_entry, "inventory_pieces").state == "115"
+    assert _state(hass, config_entry, "inventory_value").state == "30.00"
+    cost = _state(hass, config_entry, "inventory_cost")
+    assert cost.state == "4.50"
+    assert cost.attributes["unit_of_measurement"] == "USD"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "to_pick_value",
+        "to_ship_value",
+        "oldest_to_pick",
+        "inbound_lots",
+        "inbound_pieces",
+        "inbound_value",
+        "inventory_new_pieces",
+        "inventory_used_pieces",
+        "inventory_unlisted_lots",
+        "inventory_unlisted_pieces",
+    ],
+)
+async def test_rarely_used_sensors_disabled_by_default(
+    hass: HomeAssistant, fake_client, config_entry, key: str
+) -> None:
+    await _setup(hass, config_entry)
+    entry = er.async_get(hass).async_get(_eid(hass, config_entry, key))
+    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entry.entity_id) is None
+
+
+async def test_status_sensors_cover_mapped_statuses(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    await _setup(hass, config_entry)
+    registry = er.async_get(hass)
+    status_entries = [
+        e
+        for e in er.async_entries_for_config_entry(registry, config_entry.entry_id)
+        if e.unique_id.startswith(f"{config_entry.unique_id}_status_")
+    ]
+    expected = (
+        set(C.DEFAULT_OPEN_STATUSES)
+        | set(C.DEFAULT_TO_PICK_STATUSES)
+        | set(C.DEFAULT_TO_SHIP_STATUSES)
+    )
+    assert len(status_entries) == len(expected)
+    assert all(
+        e.disabled_by is er.RegistryEntryDisabler.INTEGRATION for e in status_entries
+    )
+
+
+async def test_status_sensor_value(
+    hass: HomeAssistant,
+    fake_client,
+    config_entry,
+    entity_registry_enabled_by_default: None,
+) -> None:
+    await _setup(hass, config_entry)
+    assert _state(hass, config_entry, f"status_{slugify(PICK)}").state == "2"
+    assert _state(hass, config_entry, "inventory_unlisted_lots").state == "1"
+
+
+async def test_fetches_only_mapped_statuses(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    await _setup(hass, config_entry)
+    store_calls = [s for kind, s in fake_client.calls if kind == "store"]
+    assert set(store_calls[0]) == set(C.DEFAULT_OPEN_STATUSES) | set(
+        C.DEFAULT_TO_PICK_STATUSES
+    ) | set(C.DEFAULT_TO_SHIP_STATUSES)
+    inbound_calls = [s for kind, s in fake_client.calls if kind == "inbound"]
+    assert inbound_calls == [tuple(C.DEFAULT_INBOUND_STATUSES)]
+
+
+async def test_inbound_failure_only_affects_inbound(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    fake_client.inbound_error = api.MarketplaceNotSupportedError("404")
+    await _setup(hass, config_entry)
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert _state(hass, config_entry, "inbound_orders").state == STATE_UNAVAILABLE
+    assert _state(hass, config_entry, "open_orders").state == "4"
+
+
+async def test_inbound_disabled_skips_calls(hass: HomeAssistant, fake_client) -> None:
+    config_entry = MockConfigEntry(
+        domain=C.DOMAIN,
+        title="store",
+        unique_id="test-account",
+        data=CREDENTIALS,
+        options={C.CONF_FETCH_INBOUND: False},
+    )
+    await _setup(hass, config_entry)
+    assert not [c for c in fake_client.calls if c[0] == "inbound"]
+    assert _state(hass, config_entry, "inbound_orders").state == STATE_UNAVAILABLE
+
+
+async def test_no_cost_sensor_without_cost_data(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    fake_client.lots = [replace(lot, unit_cost=None) for lot in fake_client.lots]
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert (
+        er.async_get(hass).async_get_entity_id(
+            "sensor", C.DOMAIN, f"{config_entry.unique_id}_inventory_cost"
+        )
+        is None
+    )
+
+
+async def test_setup_retries_when_marketplace_down(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    fake_client.store_error = api.MarketplaceConnectionError("down")
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_auth_failure_starts_reauth(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    fake_client.store_error = api.MarketplaceAuthError("401")
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+
+
+async def test_polling_and_recovery(
+    hass: HomeAssistant,
+    fake_client,
+    config_entry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await _setup(hass, config_entry)
+    fake_client.store_error = api.MarketplaceRateLimitError("429")
+    freezer.tick(timedelta(minutes=C.DEFAULT_ORDERS_INTERVAL))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _state(hass, config_entry, "open_orders").state == STATE_UNAVAILABLE
+    # Inventory is on its own schedule and unaffected.
+    assert _state(hass, config_entry, "inventory_lots").state == "3"
+
+    fake_client.store_error = None
+    fake_client.store_orders = fake_client.store_orders[:1]
+    freezer.tick(timedelta(minutes=C.DEFAULT_ORDERS_INTERVAL))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _state(hass, config_entry, "open_orders").state == "1"
+
+
+async def test_refresh_buttons(
+    hass: HomeAssistant,
+    fake_client,
+    config_entry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await _setup(hass, config_entry)
+    fake_client.calls.clear()
+    fake_client.lots = fake_client.lots[:1]
+
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": _eid(hass, config_entry, "refresh_inventory", "button")},
+        blocking=True,
+    )
+    freezer.tick(timedelta(seconds=15))  # past the request_refresh debounce
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert ("inventory", ()) in fake_client.calls
+    assert _state(hass, config_entry, "inventory_lots").state == "1"
+
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": _eid(hass, config_entry, "refresh_orders", "button")},
+        blocking=True,
+    )
+    freezer.tick(timedelta(seconds=15))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert any(kind == "store" for kind, _ in fake_client.calls)
+
+
+async def test_unload(hass: HomeAssistant, fake_client, config_entry) -> None:
+    await _setup(hass, config_entry)
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_diagnostics_redacts_credentials(
+    hass: HomeAssistant, hass_client, fake_client, config_entry
+) -> None:
+    await _setup(hass, config_entry)
+    diag = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
+    text = str(diag)
+    for key, _ in C.CREDENTIAL_FIELDS:
+        assert f"test-{key}" not in text
+    assert diag["orders"]["open"]["count"] == 4
+    assert diag["inventory"]["summary"]["lots"] == "3"

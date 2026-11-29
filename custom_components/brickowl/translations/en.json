@@ -1,0 +1,150 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your Brick Owl store",
+        "description": "Enter an API key from your Brick Owl store's API Keys page. The key needs permission to read orders and inventory.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-enter Brick Owl API key",
+        "description": "Brick Owl rejected the stored API key. Enter the current one.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brick Owl store options",
+        "data": {
+          "orders_interval": "Order poll interval",
+          "inventory_interval": "Inventory poll interval",
+          "open_statuses": "Open order statuses",
+          "to_pick_statuses": "To pick statuses",
+          "to_ship_statuses": "To ship statuses",
+          "fetch_inbound": "Track inbound orders",
+          "inbound_statuses": "Inbound order statuses"
+        },
+        "data_description": {
+          "orders_interval": "Minutes between order checks (minimum 5). Each check uses one API call, or two with inbound tracking.",
+          "inventory_interval": "Minutes between inventory checks (minimum 30).",
+          "open_statuses": "Store orders in these statuses count as open.",
+          "to_pick_statuses": "Store orders in these statuses count as waiting to be picked.",
+          "to_ship_statuses": "Store orders in these statuses count as waiting to be shipped.",
+          "fetch_inbound": "Also read orders you placed as a buyer. Turn off to save API calls.",
+          "inbound_statuses": "Orders you placed in these statuses count as inbound. Selecting Shipped counts every past purchase."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh_orders": {
+        "name": "Refresh orders"
+      },
+      "refresh_inventory": {
+        "name": "Refresh inventory"
+      }
+    },
+    "sensor": {
+      "open_orders": {
+        "name": "Open orders"
+      },
+      "open_order_lots": {
+        "name": "Open order lots"
+      },
+      "open_order_pieces": {
+        "name": "Open order pieces"
+      },
+      "open_order_value": {
+        "name": "Open order value"
+      },
+      "to_pick_orders": {
+        "name": "Orders to pick"
+      },
+      "to_pick_lots": {
+        "name": "Lots to pick"
+      },
+      "to_pick_pieces": {
+        "name": "Pieces to pick"
+      },
+      "to_pick_value": {
+        "name": "Value to pick"
+      },
+      "to_ship_orders": {
+        "name": "Orders to ship"
+      },
+      "to_ship_lots": {
+        "name": "Lots to ship"
+      },
+      "to_ship_pieces": {
+        "name": "Pieces to ship"
+      },
+      "to_ship_value": {
+        "name": "Value to ship"
+      },
+      "last_order": {
+        "name": "Latest open order"
+      },
+      "oldest_to_pick": {
+        "name": "Oldest order to pick"
+      },
+      "oldest_to_ship": {
+        "name": "Oldest order to ship"
+      },
+      "inbound_orders": {
+        "name": "Inbound orders"
+      },
+      "inbound_lots": {
+        "name": "Inbound lots"
+      },
+      "inbound_pieces": {
+        "name": "Inbound pieces"
+      },
+      "inbound_value": {
+        "name": "Inbound value"
+      },
+      "orders_in_status": {
+        "name": "Orders {status}"
+      },
+      "inventory_lots": {
+        "name": "Inventory lots"
+      },
+      "inventory_pieces": {
+        "name": "Inventory pieces"
+      },
+      "inventory_value": {
+        "name": "Inventory value"
+      },
+      "inventory_cost": {
+        "name": "Inventory cost basis"
+      },
+      "inventory_new_pieces": {
+        "name": "New pieces in inventory"
+      },
+      "inventory_used_pieces": {
+        "name": "Used pieces in inventory"
+      },
+      "inventory_unlisted_lots": {
+        "name": "Unlisted lots"
+      },
+      "inventory_unlisted_pieces": {
+        "name": "Unlisted pieces"
+      }
+    }
+  }
+}
