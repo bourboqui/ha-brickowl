@@ -10,7 +10,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import slugify
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -29,7 +29,7 @@ api = importlib.import_module(f"{PKG}.api")
 
 def _eid(hass: HomeAssistant, entry, key: str, platform: str = "sensor") -> str:
     entity_id = er.async_get(hass).async_get_entity_id(
-        platform, C.DOMAIN, f"{entry.unique_id}_{key}"
+        platform, C.DOMAIN, f"{entry.entry_id}_{key}"
     )
     assert entity_id, f"no entity for {key}"
     return entity_id
@@ -155,7 +155,7 @@ async def test_status_sensors_cover_mapped_statuses(
     status_entries = [
         e
         for e in er.async_entries_for_config_entry(registry, config_entry.entry_id)
-        if e.unique_id.startswith(f"{config_entry.unique_id}_status_")
+        if e.unique_id.startswith(f"{config_entry.entry_id}_status_")
     ]
     expected = (
         set(C.DEFAULT_OPEN_STATUSES)
@@ -207,6 +207,7 @@ async def test_inbound_disabled_skips_calls(hass: HomeAssistant, fake_client) ->
         title="store",
         unique_id="test-account",
         data=CREDENTIALS,
+        minor_version=2,
         options={C.CONF_FETCH_INBOUND: False},
     )
     await _setup(hass, config_entry)
@@ -223,7 +224,7 @@ async def test_no_cost_sensor_without_cost_data(
     await hass.async_block_till_done()
     assert (
         er.async_get(hass).async_get_entity_id(
-            "sensor", C.DOMAIN, f"{config_entry.unique_id}_inventory_cost"
+            "sensor", C.DOMAIN, f"{config_entry.entry_id}_inventory_cost"
         )
         is None
     )
@@ -319,7 +320,7 @@ async def _press(hass: HomeAssistant, entry, key: str) -> None:
 
 def _disabled_sensors(hass: HomeAssistant, entry) -> set[str]:
     return {
-        e.unique_id.removeprefix(f"{entry.unique_id}_")
+        e.unique_id.removeprefix(f"{entry.entry_id}_")
         for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
         if e.domain == "sensor" and e.disabled_by is not None
     }
@@ -390,7 +391,104 @@ async def test_diagnostics_redacts_credentials(
     await _setup(hass, config_entry)
     diag = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
     text = str(diag)
-    for key, _ in C.CREDENTIAL_FIELDS:
+    for key in C.CREDENTIAL_FIELDS:
         assert f"test-{key}" not in text
     assert diag["orders"]["open"]["count"] == 4
     assert diag["inventory"]["summary"]["lots"] == "3"
+
+
+async def test_reauth_keeps_entities_and_device(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    """New credentials change the entry's unique ID but no entity or device."""
+    await _setup(hass, config_entry)
+    entities = er.async_get(hass)
+    before = {
+        e.unique_id: e.entity_id
+        for e in er.async_entries_for_config_entry(entities, config_entry.entry_id)
+    }
+    devices = dr.async_get(hass)
+    [device] = dr.async_entries_for_config_entry(devices, config_entry.entry_id)
+    assert device.identifiers == {(C.DOMAIN, config_entry.entry_id)}
+
+    result = await config_entry.start_reauth_flow(hass)
+    new = {k: f"{v}-new" for k, v in CREDENTIALS.items()}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], new)
+    await hass.async_block_till_done()
+    assert result["reason"] == "reauth_successful"
+    assert config_entry.unique_id != "test-account"
+    assert config_entry.state is ConfigEntryState.LOADED
+
+    after = {
+        e.unique_id: e.entity_id
+        for e in er.async_entries_for_config_entry(entities, config_entry.entry_id)
+    }
+    assert after == before
+    assert dr.async_entries_for_config_entry(devices, config_entry.entry_id) == [
+        devices.async_get(device.id)
+    ]
+    assert _state(hass, config_entry, "open_orders").state == "4"
+
+
+async def test_migrates_ids_from_unique_id_to_entry_id(
+    hass: HomeAssistant, fake_client
+) -> None:
+    """Entries from 0.1.3 and earlier keep their entities after the update."""
+    old = "0123456789abcdef"
+    entry = MockConfigEntry(
+        domain=C.DOMAIN,
+        title=f"{C.MARKETPLACE_NAME} store",
+        unique_id=old,
+        data=CREDENTIALS,
+        minor_version=1,
+    )
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(C.DOMAIN, old)},
+        name=entry.title,
+    )
+    devices.async_update_device(device.id, area_id="office")
+    entities = er.async_get(hass)
+    renamed = entities.async_get_or_create(
+        "sensor",
+        C.DOMAIN,
+        f"{old}_open_orders",
+        config_entry=entry,
+        device_id=device.id,
+        suggested_object_id="my_open_orders",
+    )
+    entities.async_update_entity(renamed.entity_id, name="Orders waiting")
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.minor_version == 2
+    assert entry.unique_id == old
+
+    migrated = entities.async_get(renamed.entity_id)
+    assert migrated.unique_id == f"{entry.entry_id}_open_orders"
+    assert migrated.name == "Orders waiting"
+    assert hass.states.get(renamed.entity_id).state == "4"
+    assert not [
+        e
+        for e in er.async_entries_for_config_entry(entities, entry.entry_id)
+        if e.unique_id.startswith(f"{old}_")
+    ]
+
+    device = devices.async_get(device.id)
+    assert device.identifiers == {(C.DOMAIN, entry.entry_id)}
+    assert device.area_id == "office"
+    assert dr.async_entries_for_config_entry(devices, entry.entry_id) == [device]
+
+
+async def test_refuses_entry_from_newer_version(
+    hass: HomeAssistant, fake_client
+) -> None:
+    entry = MockConfigEntry(
+        domain=C.DOMAIN, title="store", unique_id="x", data=CREDENTIALS, version=2
+    )
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR

@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .common import PKG, C, Lot, Order
 
-CREDENTIALS = {key: f"test-{key}" for key, _ in C.CREDENTIAL_FIELDS}
+CREDENTIALS = {key: f"test-{key}" for key in C.CREDENTIAL_FIELDS}
 # Documentation-only address (RFC 5737), used in place of a real lookup.
 TEST_PUBLIC_IP = "203.0.113.7"
 
@@ -138,6 +138,7 @@ def config_entry() -> MockConfigEntry:
         title=f"{C.MARKETPLACE_NAME} store",
         unique_id="test-account",
         data=CREDENTIALS,
+        minor_version=2,
     )
 
 

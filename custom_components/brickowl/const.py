@@ -14,14 +14,16 @@ DOMAIN: Final = "brickowl"
 MARKETPLACE_NAME: Final = "Brick Owl"
 ATTRIBUTION: Final = "Data provided by Brick Owl (https://www.brickowl.com)"
 
-# Credentials stored in the config entry, in form order. True = secret.
-CREDENTIAL_FIELDS: Final[tuple[tuple[str, bool], ...]] = (("api_key", True),)
+# Credentials stored in the config entry, in form order. All are masked in
+# the forms and redacted from diagnostics.
+CREDENTIAL_FIELDS: Final[tuple[str, ...]] = ("api_key",)
 # Where users get their credentials; linked from the setup form.
 CREDENTIALS_URL: Final = "https://www.brickowl.com/api_docs"
 # Brick Owl keys are not tied to an IP address.
 SHOW_PUBLIC_IP: Final = False
 
-# Which credential identifies the account (hashed into the unique ID).
+# Which credential identifies the account. Hashed into the config entry's
+# unique ID, which only detects duplicate setups; entities use the entry ID.
 ACCOUNT_ID_FIELD: Final = "api_key"
 
 # Options (identical keys in both integrations).

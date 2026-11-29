@@ -81,20 +81,10 @@ async def _async_public_ip(hass: HomeAssistant) -> str | None:
     return await async_lookup_public_ip(async_get_clientsession(hass))
 
 
-def _credentials_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
-    defaults = defaults or {}
-    fields: dict[Any, Any] = {}
-    for key, secret in CREDENTIAL_FIELDS:
-        selector = TextSelector(
-            TextSelectorConfig(
-                type=TextSelectorType.PASSWORD if secret else TextSelectorType.TEXT
-            )
-        )
-        # Never pre-fill secrets.
-        default = None if secret else defaults.get(key)
-        marker = vol.Required(key, default=default) if default else vol.Required(key)
-        fields[marker] = selector
-    return vol.Schema(fields)
+def _credentials_schema() -> vol.Schema:
+    """Every credential is masked on screen and never pre-filled."""
+    selector = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+    return vol.Schema({vol.Required(key): selector for key in CREDENTIAL_FIELDS})
 
 
 async def _validate(flow: ConfigFlow, data: Mapping[str, Any]) -> dict[str, str]:
@@ -118,6 +108,8 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the setup and reauth flows."""
 
     VERSION = 1
+    # 1.2: entity and device IDs use the entry ID (see async_migrate_entry).
+    MINOR_VERSION = 2
     _placeholders: dict[str, str] | None = None
 
     async def _description_placeholders(self) -> dict[str, str]:
@@ -149,7 +141,7 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         return self.async_show_form(
             step_id="user",
-            data_schema=_credentials_schema(user_input),
+            data_schema=_credentials_schema(),
             errors=errors,
             description_placeholders=await self._description_placeholders(),
         )
@@ -172,6 +164,8 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors:
                 # New credentials usually mean a regenerated key or token,
                 # which changes the hashed ID, so move the ID along with them.
+                # Entities and the device are keyed on the entry ID, so they
+                # keep their history, names and areas.
                 return self.async_update_reload_and_abort(
                     entry,
                     unique_id=account_unique_id(user_input),
@@ -179,7 +173,7 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=_credentials_schema(user_input or entry.data),
+            data_schema=_credentials_schema(),
             errors=errors,
             description_placeholders=await self._description_placeholders(),
         )
