@@ -16,6 +16,11 @@ ATTRIBUTION: Final = "Data provided by Brick Owl (https://www.brickowl.com)"
 
 # Credentials stored in the config entry, in form order. True = secret.
 CREDENTIAL_FIELDS: Final[tuple[tuple[str, bool], ...]] = (("api_key", True),)
+# Where users get their credentials; linked from the setup form.
+CREDENTIALS_URL: Final = "https://www.brickowl.com/api_docs"
+# Brick Owl keys are not tied to an IP address.
+SHOW_PUBLIC_IP: Final = False
+
 # Which credential identifies the account (hashed into the unique ID).
 ACCOUNT_ID_FIELD: Final = "api_key"
 

@@ -14,14 +14,28 @@ offers the same sensors for BrickLink stores.
 
 ## Installation
 
-### HACS (recommended)
+### From the Home Assistant marketplace
 
-1. In HACS, open the menu (⋮) → **Custom repositories**, add
-   `https://github.com/bourboqui/ha-brickowl` as an **Integration**.
-   (Once this repository is in the HACS default list, you can skip this step
-   and just search for "Brick Owl".)
-2. Install **Brick Owl** and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Brick Owl**.
+1. Copy this repository link (GitHub shows a copy button at the right of the box):
+
+   ```text
+   https://github.com/bourboqui/ha-brickowl
+   ```
+
+2. In Home Assistant, go to **Settings → Marketplace**, choose **Add from
+   link**, and paste the link.
+3. Search the marketplace for **Brick Owl**, open it and click **Install**.
+4. The setup form opens. Enter your API key (see below) and submit.
+
+If the form does not open, restart Home Assistant (**Settings → ⋮ → Restart
+Home Assistant**), then go to **Settings → Devices & services → Add
+integration → Brick Owl**.
+
+### HACS
+
+In HACS, open the menu (⋮) → **Custom repositories**, add the link above as
+an **Integration**, download **Brick Owl**, restart Home Assistant, then add it
+under **Settings → Devices & services**.
 
 ### Manual
 
@@ -30,8 +44,13 @@ Copy `custom_components/brickowl` into your Home Assistant
 
 ## Getting an API key
 
-In your Brick Owl store, open **Store settings → API Keys** and create a key
-that can read orders and inventory. Enter it when adding the integration.
+The API Keys page has an address unique to your account, so start from the
+API documentation:
+
+1. Sign in to Brick Owl and open <https://www.brickowl.com/api_docs>.
+2. Click the **API Keys** link at the top of the page.
+3. Create a key that can read orders and inventory.
+4. Paste it into the setup form. The form links to the same page.
 
 ## Sensors
 
@@ -124,7 +143,8 @@ dashboards that show Brick Owl catalog details, keep the credit and link.
 ## Troubleshooting
 
 * **Re-authentication requested:** Brick Owl rejected the API key. Create a
-  new key and enter it.
+  new key from the **API Keys** link on the API documentation page and enter
+  it.
 * **Inbound sensors unavailable:** the purchases request failed; the log says
   why. The store sensors keep working. Reading purchases uses an endpoint
   option that has not been confirmed yet; turn off *Track inbound orders* if

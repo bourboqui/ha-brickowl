@@ -17,6 +17,17 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from .common import PKG, C, Lot, Order
 
 CREDENTIALS = {key: f"test-{key}" for key, _ in C.CREDENTIAL_FIELDS}
+# Documentation-only address (RFC 5737), used in place of a real lookup.
+TEST_PUBLIC_IP = "203.0.113.7"
+
+
+@pytest.fixture(autouse=True)
+def public_ip_lookup() -> Generator[Any]:
+    """Never look up the real public IP in tests."""
+    with patch(
+        f"{PKG}.config_flow._async_public_ip", return_value=TEST_PUBLIC_IP
+    ) as lookup:
+        yield lookup
 
 
 def _status_only_open() -> str:
