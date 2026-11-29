@@ -97,6 +97,17 @@ entity settings.
 
 **Refresh orders** and **Refresh inventory** fetch fresh data immediately.
 
+Two more buttons, under **Configuration** on the store's device page, change
+which sensors are shown:
+
+* **Show all sensors** turns on every sensor of the store that is disabled or
+  hidden, including the ones that start out disabled. Home Assistant reloads
+  the integration about 30 seconds later, and the new sensors appear then.
+  Showing more sensors does not cost extra API calls.
+* **Hide optional sensors** turns off again only the sensors that start out
+  disabled (the rarely used ones and the per-status counts). Sensors that are
+  on by default stay on, even if you had turned them off before.
+
 No buyer names, addresses or emails are read into Home Assistant.
 
 ## Options

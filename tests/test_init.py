@@ -307,6 +307,77 @@ async def test_refresh_buttons(
     assert any(kind == "store" for kind, _ in fake_client.calls)
 
 
+async def _press(hass: HomeAssistant, entry, key: str) -> None:
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": _eid(hass, entry, key, "button")},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+
+def _disabled_sensors(hass: HomeAssistant, entry) -> set[str]:
+    return {
+        e.unique_id.removeprefix(f"{entry.unique_id}_")
+        for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if e.domain == "sensor" and e.disabled_by is not None
+    }
+
+
+async def test_show_all_then_hide_optional_sensors(
+    hass: HomeAssistant,
+    fake_client,
+    config_entry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await _setup(hass, config_entry)
+    registry = er.async_get(hass)
+    default_off = _disabled_sensors(hass, config_entry)
+    assert "to_pick_value" in default_off
+    assert f"status_{slugify(PICK)}" in default_off
+
+    # The user also turned off a default sensor and hid another.
+    registry.async_update_entity(
+        _eid(hass, config_entry, "open_orders"),
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    registry.async_update_entity(
+        _eid(hass, config_entry, "inventory_lots"),
+        hidden_by=er.RegistryEntryHider.USER,
+    )
+
+    await _press(hass, config_entry, "show_all_sensors")
+    assert _disabled_sensors(hass, config_entry) == set()
+    assert (
+        registry.async_get(_eid(hass, config_entry, "inventory_lots")).hidden_by is None
+    )
+
+    # Home Assistant reloads the entry after entities are enabled.
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert _state(hass, config_entry, "to_pick_value").state == "14.50"
+    assert _state(hass, config_entry, f"status_{slugify(PICK)}").state == "2"
+
+    await _press(hass, config_entry, "hide_optional_sensors")
+    # Only the default-off sensors go back; open_orders stays on.
+    assert _disabled_sensors(hass, config_entry) == default_off
+    assert hass.states.get(_eid(hass, config_entry, "to_pick_value")) is None
+    assert _state(hass, config_entry, "open_orders").state == "4"
+
+
+async def test_visibility_buttons_are_config_entities(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    await _setup(hass, config_entry)
+    registry = er.async_get(hass)
+    for key in ("show_all_sensors", "hide_optional_sensors"):
+        entry = registry.async_get(_eid(hass, config_entry, key, "button"))
+        assert entry.entity_category == "config"
+
+
 async def test_unload(hass: HomeAssistant, fake_client, config_entry) -> None:
     await _setup(hass, config_entry)
     assert await hass.config_entries.async_unload(config_entry.entry_id)

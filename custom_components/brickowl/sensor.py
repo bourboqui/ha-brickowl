@@ -20,7 +20,7 @@ from homeassistant.util import slugify
 
 from . import MarketplaceConfigEntry
 from .api import InventorySummary, OrderGroup, OrdersSummary
-from .coordinator import InventoryCoordinator, OrdersCoordinator
+from .coordinator import InventoryCoordinator, OrdersCoordinator, StatusMapping
 from .entity import MarketplaceEntity
 
 PARALLEL_UPDATES = 0
@@ -257,6 +257,22 @@ INVENTORY_SENSORS: tuple[InventorySensorDescription, ...] = (
 )
 
 
+def status_key(status: str) -> str:
+    """Return the entity key of the per-status order count sensor."""
+    return f"status_{slugify(status)}"
+
+
+def default_disabled_keys(mapping: StatusMapping) -> set[str]:
+    """Return the keys of every sensor that starts out disabled."""
+    keys = {
+        d.key
+        for d in (*ORDER_SENSORS, *INVENTORY_SENSORS)
+        if d.entity_registry_enabled_default is False
+    }
+    keys.update(status_key(s) for s in mapping.store_statuses)
+    return keys
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MarketplaceConfigEntry,
@@ -349,7 +365,7 @@ class StatusCountSensor(MarketplaceEntity[OrdersCoordinator], SensorEntity):
         self, coordinator: OrdersCoordinator, entry: MarketplaceConfigEntry, status: str
     ) -> None:
         """Bind the sensor to one status."""
-        super().__init__(coordinator, entry, f"status_{slugify(status)}")
+        super().__init__(coordinator, entry, status_key(status))
         self._status = status
         self._attr_translation_placeholders = {"status": status}
 
