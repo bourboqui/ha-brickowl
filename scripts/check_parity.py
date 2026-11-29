@@ -40,6 +40,7 @@ SHARED = [
     "pyproject.toml",
     "requirements_test.txt",
     "CONTRIBUTING.md",
+    "NOTICE",
     "docs/BUILD_PLAN.md",
 ]
 # Allowed to differ (documented so reviewers know where to look).
