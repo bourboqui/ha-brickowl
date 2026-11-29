@@ -25,9 +25,11 @@ class MarketplaceEntity[CoordinatorT: DataUpdateCoordinator[Any]](
     def __init__(self, coordinator: CoordinatorT, entry: ConfigEntry, key: str) -> None:
         """Attach the entity to the store device."""
         super().__init__(coordinator)
-        self._attr_unique_id = f"{entry.unique_id or entry.entry_id}_{key}"
+        # Keyed on the entry ID, which never changes; the entry's unique ID
+        # follows the credentials and changes on reauth.
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
+            identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer=MARKETPLACE_NAME,
             entry_type=DeviceEntryType.SERVICE,

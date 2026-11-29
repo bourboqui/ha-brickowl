@@ -32,9 +32,7 @@ async def async_get_config_entry_diagnostics(
 
     return {
         "entry": {
-            "data": async_redact_data(
-                dict(entry.data), {k for k, _ in CREDENTIAL_FIELDS}
-            ),
+            "data": async_redact_data(dict(entry.data), set(CREDENTIAL_FIELDS)),
             "options": dict(entry.options),
         },
         "orders": {

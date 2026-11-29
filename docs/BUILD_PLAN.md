@@ -14,9 +14,22 @@ match.
 | Hassfest and HACS validation | Pass on every pull request and on `main` |
 | First live run against each API | Done (2026-11-28): installed from GitHub in Home Assistant; both stores read correctly |
 | Visibility buttons checked live | Done (2026-11-28): every sensor turns on and off as expected |
-| GitHub releases | Done: v0.1.0 to v0.1.3 in both repos |
+| GitHub releases | Done: v0.1.0 to v0.1.3 in both repos; v0.1.4 ready to release |
 | Repo description, topics, issues | Done: matching topics, issue forms for bugs and features, blank issues off |
-| Submission to the HACS default list | Submitted 2026-11-28: hacs/default#15187 (BrickLink) and #15188 (Brick Owl). All automated checks pass; in the review queue, which takes months |
+| Submission to the HACS default list | Submitted 2026-11-28: hacs/default#15187 (BrickLink) and #15188 (Brick Owl). All automated checks pass. Reviewed 2026-11-29 by frenck: changes requested (see below) |
+
+### Review feedback (2026-11-29)
+
+Both reviews asked for entity IDs that survive reauth: entities and the
+device were keyed on the entry's unique ID, a hash of the credentials, so a
+new token or API key orphaned every entity. The BrickLink review also asked
+for all four credential fields to be masked, not only the two secrets.
+
+Fixed in 0.1.4: entities and the device are keyed on the entry ID; entries
+from 0.1.3 and earlier are migrated on startup (config entry version 1.2),
+keeping entity IDs, names, areas and history; every credential field is a
+password field. To finish: release 0.1.4 in both repos, then press
+"Re-request review" for frenck on each pull request (no comment needed).
 
 ### While the submission is in review
 
@@ -40,6 +53,7 @@ run `push_to_github.sh --full`. Changes that do not touch the integration
 | 0.1.1 | 2026-11-28 | Empty order groups show 0 instead of unknown; Brick Owl order value works without a currency |
 | 0.1.2 | 2026-11-28 | Show all sensors and Hide optional sensors buttons |
 | 0.1.3 | 2026-11-28 | LEGO trademark notice (README, NOTICE, setup form, release notes); Buy Me a Coffee links |
+| 0.1.4 | 2026-11-29 | HACS review fixes: entities and device keep their IDs after reauth (existing entries migrated); all credential fields masked |
 
 ## Confirmed against live data
 

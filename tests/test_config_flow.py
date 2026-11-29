@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import probatio as vol
 import pytest
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
@@ -39,6 +40,27 @@ async def test_form_links_credentials_page_and_shows_ip(
     )
     assert result["errors"] == {"base": "invalid_auth"}
     assert public_ip_lookup.call_count == (1 if C.SHOW_PUBLIC_IP else 0)
+
+
+def _assert_all_masked(result) -> None:
+    """Every credential field is a password field with no pre-filled value."""
+    schema = result["data_schema"].schema
+    assert [str(key) for key in schema] == list(C.CREDENTIAL_FIELDS)
+    for key, selector in schema.items():
+        assert selector.config["type"] == "password", key
+        assert key.default is vol.UNDEFINED, key
+
+
+async def test_credentials_are_masked(
+    hass: HomeAssistant, fake_client, config_entry
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        C.DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    _assert_all_masked(result)
+    config_entry.add_to_hass(hass)
+    result = await config_entry.start_reauth_flow(hass)
+    _assert_all_masked(result)
 
 
 @pytest.mark.parametrize(

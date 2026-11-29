@@ -87,7 +87,7 @@ class _VisibilityButton(MarketplaceEntity[OrdersCoordinator], ButtonEntity):
         """Bind the button to the store."""
         super().__init__(coordinator, entry, self.entity_description.key)
         self._entry = entry
-        self._prefix = f"{entry.unique_id or entry.entry_id}_"
+        self._prefix = f"{entry.entry_id}_"
 
     @property
     def available(self) -> bool:
