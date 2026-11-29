@@ -10,11 +10,36 @@ match.
 | Step | State |
 |---|---|
 | Integration code, tests, CI workflows | Done |
-| Tests, ruff, mypy, translations check, parity check | Pass locally |
-| Hassfest and HACS validation | Not run yet (GitHub Actions only) |
-| First live run against each API | Not done |
-| GitHub release, repo description, topics, issues | Not done |
-| Submission to the HACS default list | Not done |
+| Tests, ruff, mypy, translations check, parity check | Pass locally and in CI |
+| Hassfest and HACS validation | Pass on every pull request and on `main` |
+| First live run against each API | Done (2026-11-28): installed from GitHub in Home Assistant; both stores read correctly |
+| Visibility buttons checked live | Done (2026-11-28): every sensor turns on and off as expected |
+| GitHub releases | Done: v0.1.0 to v0.1.3 in both repos |
+| Repo description, topics, issues | Done: matching topics, issue forms for bugs and features, blank issues off |
+| Submission to the HACS default list | Submitted 2026-11-28: hacs/default#15187 (BrickLink) and #15188 (Brick Owl). All automated checks pass; in the review queue, which takes months |
+
+### While the submission is in review
+
+The repos can keep changing and releasing as normal; the reviewer checks
+them as they are at review time. Keep `main` passing HACS and Hassfest, keep
+at least one full release, and keep the repos public with issues on. Do not
+comment on the submission pull requests or update their branches in the
+`bourboqui/default` fork unless a reviewer asks.
+
+## Releases
+
+Home Assistant's Marketplace offers an update only when a new GitHub
+release is published. Raise the version in `manifest.json` and `VERSION` in
+`api/client.py` together (a test checks they match), in both repos, then
+run `push_to_github.sh --full`. Changes that do not touch the integration
+(docs, issue templates) need no release: push, then merge with `-m`.
+
+| Version | Date | Changes |
+|---|---|---|
+| 0.1.0 | 2026-11-28 | First release |
+| 0.1.1 | 2026-11-28 | Empty order groups show 0 instead of unknown; Brick Owl order value works without a currency |
+| 0.1.2 | 2026-11-28 | Show all sensors and Hide optional sensors buttons |
+| 0.1.3 | 2026-11-28 | LEGO trademark notice (README, NOTICE, setup form, release notes); Buy Me a Coffee links |
 
 ## Confirmed against live data
 
@@ -61,14 +86,17 @@ match.
 
 * BrickLink: whether PAID and PACKED are the right "to pick" and "to ship"
   statuses. The store had no open orders when probed.
-* BrickLink: whether the access token is bound to an IP address. Shows up on
-  the first setup in Home Assistant.
+* BrickLink: whether the access token is bound to an IP address. Setup
+  works when the token lists the address the setup form shows; what happens
+  after the address changes has not been seen yet.
 * Brick Owl: what `list_type=customer` returns. The test account had no
   purchases, so the list was empty.
 * Brick Owl: whether `base_order_total`, used for order value, includes
   shipping. BrickLink's value is the item subtotal, without shipping.
-* Brick Owl: the format of `order_date` on the list. The parser accepts
-  epoch seconds, ISO 8601 and "YYYY-MM-DD HH:MM:SS".
+
+Confirmed by the live run (2026-11-28): Brick Owl's `order_date` parses
+correctly (latest and oldest order times show sensible ages), and the
+order, lot, piece and inventory sensors read correctly on both stores.
 
 ## Proposed, not built
 
