@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect your Brick Owl store",
-        "description": "Open [Brick Owl's API documentation]({credentials_url}) while signed in to your store, click the **API Keys** link at the top of the page, and create a key that can read orders and inventory. Paste it here.",
+        "description": "Open [Brick Owl's API documentation]({credentials_url}) while signed in to your store, click the **API Keys** link at the top of the page, and create a key that can read orders and inventory. Paste it here.\n\nLEGO\u00ae is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.",
         "data": {
           "api_key": "API key"
         }
