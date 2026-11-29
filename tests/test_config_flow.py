@@ -7,12 +7,55 @@ import importlib
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from .common import PKG, C
-from .conftest import CREDENTIALS
+from .conftest import CREDENTIALS, TEST_PUBLIC_IP
 
 api = importlib.import_module(f"{PKG}.api")
+flow_mod = importlib.import_module(f"{PKG}.config_flow")
+
+
+async def test_form_links_credentials_page_and_shows_ip(
+    hass: HomeAssistant, fake_client, public_ip_lookup
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        C.DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    placeholders = result["description_placeholders"]
+    assert placeholders["credentials_url"] == C.CREDENTIALS_URL
+    if C.SHOW_PUBLIC_IP:
+        assert placeholders["public_ip"] == TEST_PUBLIC_IP
+    else:
+        assert placeholders["public_ip"] == flow_mod.PUBLIC_IP_UNKNOWN
+        public_ip_lookup.assert_not_called()
+
+    # Showing the form again (after an error) reuses the first lookup.
+    fake_client.validate_error = api.MarketplaceAuthError("bad")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], CREDENTIALS
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert public_ip_lookup.call_count == (1 if C.SHOW_PUBLIC_IP else 0)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"text": "198.51.100.23\n"}, "198.51.100.23"),
+        ({"text": "<html>not an address</html>"}, None),
+        ({"status": 503}, None),
+        ({"exc": TimeoutError()}, None),
+    ],
+)
+async def test_public_ip_lookup(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, kwargs, expected
+) -> None:
+    aioclient_mock.get(flow_mod.PUBLIC_IP_URL, **kwargs)
+    session = async_get_clientsession(hass)
+    assert await flow_mod.async_lookup_public_ip(session) == expected
 
 
 async def test_user_flow_creates_entry(hass: HomeAssistant, fake_client) -> None:

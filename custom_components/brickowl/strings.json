@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect your Brick Owl store",
-        "description": "Enter an API key from your Brick Owl store's API Keys page. The key needs permission to read orders and inventory.",
+        "description": "Enter an API key from your Brick Owl store's API Keys page. The key needs permission to read orders and inventory. See [Brick Owl's API documentation]({credentials_url}) for details.",
         "data": {
           "api_key": "API key"
         }

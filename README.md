@@ -14,14 +14,28 @@ offers the same sensors for BrickLink stores.
 
 ## Installation
 
-### HACS (recommended)
+### From the Home Assistant marketplace
 
-1. In HACS, open the menu (⋮) → **Custom repositories**, add
-   `https://github.com/bourboqui/ha-brickowl` as an **Integration**.
-   (Once this repository is in the HACS default list, you can skip this step
-   and just search for "Brick Owl".)
-2. Install **Brick Owl** and restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Brick Owl**.
+1. Copy this repository link (GitHub shows a copy button at the right of the box):
+
+   ```text
+   https://github.com/bourboqui/ha-brickowl
+   ```
+
+2. In Home Assistant, go to **Settings → Marketplace**, choose **Add from
+   link**, and paste the link.
+3. Search the marketplace for **Brick Owl**, open it and click **Install**.
+4. The setup form opens. Enter your API key (see below) and submit.
+
+If the form does not open, restart Home Assistant (**Settings → ⋮ → Restart
+Home Assistant**), then go to **Settings → Devices & services → Add
+integration → Brick Owl**.
+
+### HACS
+
+In HACS, open the menu (⋮) → **Custom repositories**, add the link above as
+an **Integration**, download **Brick Owl**, restart Home Assistant, then add it
+under **Settings → Devices & services**.
 
 ### Manual
 

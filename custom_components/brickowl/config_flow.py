@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import ipaddress
 import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -38,6 +40,7 @@ from .const import (
     CONF_TO_PICK_STATUSES,
     CONF_TO_SHIP_STATUSES,
     CREDENTIAL_FIELDS,
+    CREDENTIALS_URL,
     DEFAULT_INBOUND_STATUSES,
     DEFAULT_INVENTORY_INTERVAL,
     DEFAULT_OPEN_STATUSES,
@@ -50,10 +53,32 @@ from .const import (
     MIN_INVENTORY_INTERVAL,
     MIN_ORDERS_INTERVAL,
     ORDER_STATUSES,
+    SHOW_PUBLIC_IP,
 )
 from .marketplace import account_unique_id, create_client
 
 _LOGGER = logging.getLogger(__name__)
+
+# Returns the caller's public IPv4 address as plain text.
+PUBLIC_IP_URL = "https://api.ipify.org"
+PUBLIC_IP_TIMEOUT = aiohttp.ClientTimeout(total=5)
+PUBLIC_IP_UNKNOWN = "not found (look it up on your router or a what-is-my-IP site)"
+
+
+async def async_lookup_public_ip(session: aiohttp.ClientSession) -> str | None:
+    """Return the public IPv4 address requests leave from, or None."""
+    try:
+        async with session.get(PUBLIC_IP_URL, timeout=PUBLIC_IP_TIMEOUT) as resp:
+            resp.raise_for_status()
+            text = (await resp.text()).strip()
+        return str(ipaddress.IPv4Address(text))
+    except Exception as err:
+        _LOGGER.debug("Could not look up the public IP address: %s", err)
+        return None
+
+
+async def _async_public_ip(hass: HomeAssistant) -> str | None:
+    return await async_lookup_public_ip(async_get_clientsession(hass))
 
 
 def _credentials_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
@@ -93,6 +118,20 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the setup and reauth flows."""
 
     VERSION = 1
+    _placeholders: dict[str, str] | None = None
+
+    async def _description_placeholders(self) -> dict[str, str]:
+        """Link to the credentials page and, if useful, the public IP.
+
+        The IP lookup runs once per flow, not on every redisplay of the form.
+        """
+        if self._placeholders is None:
+            ip = await _async_public_ip(self.hass) if SHOW_PUBLIC_IP else None
+            self._placeholders = {
+                "credentials_url": CREDENTIALS_URL,
+                "public_ip": ip or PUBLIC_IP_UNKNOWN,
+            }
+        return self._placeholders
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -112,6 +151,7 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=_credentials_schema(user_input),
             errors=errors,
+            description_placeholders=await self._description_placeholders(),
         )
 
     async def async_step_reauth(
@@ -141,6 +181,7 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=_credentials_schema(user_input or entry.data),
             errors=errors,
+            description_placeholders=await self._description_placeholders(),
         )
 
     @staticmethod
