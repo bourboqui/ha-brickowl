@@ -391,7 +391,7 @@ async def test_diagnostics_redacts_credentials(
     await _setup(hass, config_entry)
     diag = await get_diagnostics_for_config_entry(hass, hass_client, config_entry)
     text = str(diag)
-    for key in C.CREDENTIAL_FIELDS:
+    for key in (*C.IDENTITY_FIELDS, *C.CREDENTIAL_FIELDS):
         assert f"test-{key}" not in text
     assert diag["orders"]["open"]["count"] == 4
     assert diag["inventory"]["summary"]["lots"] == "3"
@@ -492,3 +492,31 @@ async def test_refuses_entry_from_newer_version(
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+@pytest.mark.skipif(not C.IDENTITY_FIELDS, reason="no identity fields")
+async def test_missing_identity_field_starts_reauth(
+    hass: HomeAssistant, fake_client
+) -> None:
+    """Entries made before an identity field existed are asked for it."""
+    old_data = {k: v for k, v in CREDENTIALS.items() if k not in C.IDENTITY_FIELDS}
+    entry = MockConfigEntry(
+        domain=C.DOMAIN,
+        title="store",
+        unique_id="test-account",
+        data=old_data,
+        minor_version=2,
+    )
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == "reauth"
+
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], CREDENTIALS
+    )
+    await hass.async_block_till_done()
+    assert result["reason"] == "reauth_successful"
+    assert dict(entry.data) == CREDENTIALS
+    assert entry.state is ConfigEntryState.LOADED

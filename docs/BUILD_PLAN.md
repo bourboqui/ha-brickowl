@@ -14,9 +14,10 @@ match.
 | Hassfest and HACS validation | Pass on every pull request and on `main` |
 | First live run against each API | Done (2026-11-28): installed from GitHub in Home Assistant; both stores read correctly |
 | Visibility buttons checked live | Done (2026-11-28): every sensor turns on and off as expected |
-| GitHub releases | Done: v0.1.0 to v0.1.3 in both repos; v0.1.4 ready to release |
+| GitHub releases | Done: v0.1.0 to v0.1.4 in both repos |
 | Repo description, topics, issues | Done: matching topics, issue forms for bugs and features, blank issues off |
-| Submission to the HACS default list | Submitted 2026-11-28: hacs/default#15187 (BrickLink) and #15188 (Brick Owl). All automated checks pass. Reviewed 2026-11-29 by frenck: changes requested (see below) |
+| Submission to the HACS default list | Done: approved and merged 2026-11-30 (hacs/default#15187 BrickLink, #15188 Brick Owl). Both are searchable in the Marketplace |
+| README install steps | Done: lead with Marketplace search; add-by-link and custom repository kept as the fallback (reviewer's suggestion) |
 
 ### Review feedback (2026-11-29)
 
@@ -28,23 +29,26 @@ for all four credential fields to be masked, not only the two secrets.
 Fixed in 0.1.4: entities and the device are keyed on the entry ID; entries
 from 0.1.3 and earlier are migrated on startup (config entry version 1.2),
 keeping entity IDs, names, areas and history; every credential field is a
-password field. To finish: release 0.1.4 in both repos, then press
-"Re-request review" for frenck on each pull request (no comment needed).
+password field. Released 2026-11-29; both pull requests were approved and
+merged on 2026-11-30.
 
-### While the submission is in review
+### Staying listed
 
-The repos can keep changing and releasing as normal; the reviewer checks
-them as they are at review time. Keep `main` passing HACS and Hassfest, keep
-at least one full release, and keep the repos public with issues on. Do not
-comment on the submission pull requests or update their branches in the
-`bourboqui/default` fork unless a reviewer asks.
+Keep `main` passing HACS and Hassfest, keep at least one full release, and
+keep the repos public with issues on. Archiving or renaming a repo removes
+it from the list. The `bourboqui/default` fork and its branches are no
+longer needed.
 
 ## Releases
 
 Home Assistant's Marketplace offers an update only when a new GitHub
 release is published. Raise the version in `manifest.json` and `VERSION` in
-`api/client.py` together (a test checks they match), in both repos, then
-run `push_to_github.sh --full`. Changes that do not touch the integration
+`api/client.py` together (a test checks they match), then run
+`push_to_github.sh --full`. The repos can be on different versions: the
+script releases each repo whose version has no release yet and skips the
+other. A fix for one marketplace only takes a fourth number (0.1.4.1). Put
+upgrade steps users must follow in `docs/release-notes/v<version>.md`; the
+script puts them at the top of the release notes. Changes that do not touch the integration
 (docs, issue templates) need no release: push, then merge with `-m`.
 
 | Version | Date | Changes |
@@ -54,6 +58,7 @@ run `push_to_github.sh --full`. Changes that do not touch the integration
 | 0.1.2 | 2026-11-28 | Show all sensors and Hide optional sensors buttons |
 | 0.1.3 | 2026-11-28 | LEGO trademark notice (README, NOTICE, setup form, release notes); Buy Me a Coffee links |
 | 0.1.4 | 2026-11-29 | HACS review fixes: entities and device keep their IDs after reauth (existing entries migrated); all credential fields masked |
+| 0.1.4.1 | 2026-11-30 | Brick Owl only: setup asks for the API key's name and sends it as the User-Agent, which Brick Owl requires to match the key; existing entries are asked for it through reauth. BrickLink stays at 0.1.4 (it has the shared setup-form code, with no visible change) |
 
 ## Confirmed against live data
 

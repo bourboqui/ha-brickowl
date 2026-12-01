@@ -11,10 +11,11 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
+from .const import DOMAIN, IDENTITY_FIELDS, MARKETPLACE_NAME
 from .coordinator import InventoryCoordinator, OrdersCoordinator
 from .marketplace import create_client
 
@@ -77,6 +78,12 @@ async def _async_migrate_to_entry_id(hass: HomeAssistant, entry: ConfigEntry) ->
 
 async def async_setup_entry(hass: HomeAssistant, entry: MarketplaceConfigEntry) -> bool:
     """Set up the integration from a config entry."""
+    if missing := [key for key in IDENTITY_FIELDS if not entry.data.get(key)]:
+        # Added in a later release (Brick Owl's key name): ask for it.
+        raise ConfigEntryAuthFailed(
+            f"{MARKETPLACE_NAME} needs {', '.join(missing)} as well as the "
+            "credentials; re-enter them under Settings > Devices & services"
+        )
     client = create_client(async_get_clientsession(hass), entry.data)
     orders = OrdersCoordinator(hass, entry, client)
     inventory = InventoryCoordinator(hass, entry, client)
