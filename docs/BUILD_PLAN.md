@@ -14,9 +14,10 @@ match.
 | Hassfest and HACS validation | Pass on every pull request and on `main` |
 | First live run against each API | Done (2026-11-28): installed from GitHub in Home Assistant; both stores read correctly |
 | Visibility buttons checked live | Done (2026-11-28): every sensor turns on and off as expected |
-| GitHub releases | Done: v0.1.0 to v0.1.3 in both repos; v0.1.4 ready to release |
+| GitHub releases | Done: v0.1.0 to v0.1.4 in both repos |
 | Repo description, topics, issues | Done: matching topics, issue forms for bugs and features, blank issues off |
-| Submission to the HACS default list | Submitted 2026-11-28: hacs/default#15187 (BrickLink) and #15188 (Brick Owl). All automated checks pass. Reviewed 2026-11-29 by frenck: changes requested (see below) |
+| Submission to the HACS default list | Done: approved and merged 2026-11-30 (hacs/default#15187 BrickLink, #15188 Brick Owl). Both are searchable in the Marketplace |
+| README install steps | Done: lead with Marketplace search; add-by-link and custom repository kept as the fallback (reviewer's suggestion) |
 
 ### Review feedback (2026-11-29)
 
@@ -28,16 +29,15 @@ for all four credential fields to be masked, not only the two secrets.
 Fixed in 0.1.4: entities and the device are keyed on the entry ID; entries
 from 0.1.3 and earlier are migrated on startup (config entry version 1.2),
 keeping entity IDs, names, areas and history; every credential field is a
-password field. To finish: release 0.1.4 in both repos, then press
-"Re-request review" for frenck on each pull request (no comment needed).
+password field. Released 2026-11-29; both pull requests were approved and
+merged on 2026-11-30.
 
-### While the submission is in review
+### Staying listed
 
-The repos can keep changing and releasing as normal; the reviewer checks
-them as they are at review time. Keep `main` passing HACS and Hassfest, keep
-at least one full release, and keep the repos public with issues on. Do not
-comment on the submission pull requests or update their branches in the
-`bourboqui/default` fork unless a reviewer asks.
+Keep `main` passing HACS and Hassfest, keep at least one full release, and
+keep the repos public with issues on. Archiving or renaming a repo removes
+it from the list. The `bourboqui/default` fork and its branches are no
+longer needed.
 
 ## Releases
 
