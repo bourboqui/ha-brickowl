@@ -48,6 +48,7 @@ from .const import (
     DEFAULT_TO_PICK_STATUSES,
     DEFAULT_TO_SHIP_STATUSES,
     DOMAIN,
+    IDENTITY_FIELDS,
     MARKETPLACE_NAME,
     MAX_INTERVAL,
     MIN_INVENTORY_INTERVAL,
@@ -81,10 +82,31 @@ async def _async_public_ip(hass: HomeAssistant) -> str | None:
     return await async_lookup_public_ip(async_get_clientsession(hass))
 
 
-def _credentials_schema() -> vol.Schema:
-    """Every credential is masked on screen and never pre-filled."""
-    selector = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
-    return vol.Schema({vol.Required(key): selector for key in CREDENTIAL_FIELDS})
+def _credentials_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
+    """Identity fields in plain text, then every credential masked.
+
+    Identity fields (such as Brick Owl's key name) are pre-filled from
+    `defaults`; credentials never are.
+    """
+    defaults = defaults or {}
+    text = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+    password = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+    fields: dict[Any, Any] = {}
+    for key in IDENTITY_FIELDS:
+        if default := defaults.get(key):
+            fields[vol.Required(key, default=default)] = text
+        else:
+            fields[vol.Required(key)] = text
+    for key in CREDENTIAL_FIELDS:
+        fields[vol.Required(key)] = password
+    return vol.Schema(fields)
+
+
+def _clean(user_input: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    """Strip whitespace; return the cleaned input and errors for empty fields."""
+    cleaned = {k: str(v).strip() for k, v in user_input.items()}
+    errors = {k: "required" for k in IDENTITY_FIELDS if not cleaned.get(k)}
+    return cleaned, errors
 
 
 async def _validate(flow: ConfigFlow, data: Mapping[str, Any]) -> dict[str, str]:
@@ -131,17 +153,17 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the API credentials."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = {k: str(v).strip() for k, v in user_input.items()}
+            user_input, errors = _clean(user_input)
             await self.async_set_unique_id(account_unique_id(user_input))
             self._abort_if_unique_id_configured()
-            errors = await _validate(self, user_input)
+            errors = errors or await _validate(self, user_input)
             if not errors:
                 return self.async_create_entry(
                     title=f"{MARKETPLACE_NAME} store", data=user_input
                 )
         return self.async_show_form(
             step_id="user",
-            data_schema=_credentials_schema(),
+            data_schema=_credentials_schema(user_input),
             errors=errors,
             description_placeholders=await self._description_placeholders(),
         )
@@ -159,8 +181,8 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = {k: str(v).strip() for k, v in user_input.items()}
-            errors = await _validate(self, user_input)
+            user_input, errors = _clean(user_input)
+            errors = errors or await _validate(self, user_input)
             if not errors:
                 # New credentials usually mean a regenerated key or token,
                 # which changes the hashed ID, so move the ID along with them.
@@ -173,7 +195,7 @@ class MarketplaceConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=_credentials_schema(),
+            data_schema=_credentials_schema(user_input or entry.data),
             errors=errors,
             description_placeholders=await self._description_placeholders(),
         )

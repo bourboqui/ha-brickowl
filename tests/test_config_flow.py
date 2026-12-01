@@ -42,13 +42,18 @@ async def test_form_links_credentials_page_and_shows_ip(
     assert public_ip_lookup.call_count == (1 if C.SHOW_PUBLIC_IP else 0)
 
 
-def _assert_all_masked(result) -> None:
-    """Every credential field is a password field with no pre-filled value."""
+def _assert_all_masked(result, identity_prefilled: bool = False) -> None:
+    """Credentials are masked and empty; identity fields are plain text."""
     schema = result["data_schema"].schema
-    assert [str(key) for key in schema] == list(C.CREDENTIAL_FIELDS)
+    assert [str(key) for key in schema] == [*C.IDENTITY_FIELDS, *C.CREDENTIAL_FIELDS]
     for key, selector in schema.items():
-        assert selector.config["type"] == "password", key
-        assert key.default is vol.UNDEFINED, key
+        if str(key) in C.IDENTITY_FIELDS:
+            assert selector.config["type"] == "text", key
+            if identity_prefilled:
+                assert key.default() == CREDENTIALS[str(key)], key
+        else:
+            assert selector.config["type"] == "password", key
+            assert key.default is vol.UNDEFINED, key
 
 
 async def test_credentials_are_masked(
@@ -60,7 +65,19 @@ async def test_credentials_are_masked(
     _assert_all_masked(result)
     config_entry.add_to_hass(hass)
     result = await config_entry.start_reauth_flow(hass)
-    _assert_all_masked(result)
+    _assert_all_masked(result, identity_prefilled=True)
+
+
+@pytest.mark.skipif(not C.IDENTITY_FIELDS, reason="no identity fields")
+async def test_identity_field_required(hass: HomeAssistant, fake_client) -> None:
+    result = await hass.config_entries.flow.async_init(
+        C.DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    blank = {**CREDENTIALS, **dict.fromkeys(C.IDENTITY_FIELDS, "  ")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], blank)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == dict.fromkeys(C.IDENTITY_FIELDS, "required")
+    assert not fake_client.calls
 
 
 @pytest.mark.parametrize(

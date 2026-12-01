@@ -3,22 +3,33 @@
     "step": {
       "user": {
         "title": "Connect your Brick Owl store",
-        "description": "Open [Brick Owl's API documentation]({credentials_url}) while signed in to your store, click the **API Keys** link at the top of the page, and create a key that can read orders and inventory. Paste it here.\n\nLEGO\u00ae is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.",
+        "description": "Brick Owl needs two things: your API key **and the name you gave that key**. Every request is sent with the key's name, and Brick Owl checks that they match.\n\n1. Sign in to Brick Owl and open [Brick Owl's API documentation]({credentials_url}).\n2. Click the **API Keys** link at the top of the page.\n3. Create a key that can read orders and inventory (or use an existing one), and note the name you give it.\n4. Enter that name exactly as it appears on Brick Owl, then paste the key.\n\nLEGO\u00ae is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.",
         "data": {
+          "key_name": "Key name",
           "api_key": "API key"
+        },
+        "data_description": {
+          "key_name": "The name of this key on Brick Owl's API Keys page, exactly as shown there.",
+          "api_key": "The key itself, from the same page."
         }
       },
       "reauth_confirm": {
-        "title": "Re-enter Brick Owl API key",
-        "description": "Brick Owl rejected the stored API key. Enter the current one, or create a new one from the **API Keys** link at the top of [Brick Owl's API documentation]({credentials_url}).",
+        "title": "Update your Brick Owl API key and its name",
+        "description": "Brick Owl needs your API key **and the name you gave that key**. This is needed after updating to version 0.1.4.1, or when Brick Owl rejects the stored key.\n\n1. Sign in to Brick Owl and open [Brick Owl's API documentation]({credentials_url}).\n2. Click the **API Keys** link at the top of the page.\n3. Find the key you use for Home Assistant and its name, or create a new key that can read orders and inventory and note its name.\n4. Enter the name exactly as it appears on Brick Owl, then paste the key.\n\nYour sensors, their history and your dashboards are kept.",
         "data": {
+          "key_name": "Key name",
           "api_key": "API key"
+        },
+        "data_description": {
+          "key_name": "The name of this key on Brick Owl's API Keys page, exactly as shown there.",
+          "api_key": "The key itself, from the same page."
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
+      "required": "Enter the key's name exactly as it appears on Brick Owl's API Keys page.",
       "unknown": "Unexpected error"
     },
     "abort": {

@@ -17,6 +17,10 @@ ATTRIBUTION: Final = "Data provided by Brick Owl (https://www.brickowl.com)"
 # Credentials stored in the config entry, in form order. All are masked in
 # the forms and redacted from diagnostics.
 CREDENTIAL_FIELDS: Final[tuple[str, ...]] = ("api_key",)
+# Non-secret fields asked for before the credentials, shown as plain text and
+# pre-filled on reauth. Entries missing one are sent to reauth. Brick Owl
+# requires every request's User-Agent to match the name given to the API key.
+IDENTITY_FIELDS: Final[tuple[str, ...]] = ("key_name",)
 # Where users get their credentials; linked from the setup form.
 CREDENTIALS_URL: Final = "https://www.brickowl.com/api_docs"
 # Brick Owl keys are not tied to an IP address.

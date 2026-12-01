@@ -103,11 +103,15 @@ def main() -> int:
     for name in ("strings.json", "translations/en.json"):
         ka = _keys(json.loads((_component(here) / name).read_text()))
         kb = _keys(json.loads((_component(there) / name).read_text()))
-        # Credential field names are allowed to differ.
+        # Credential field names (and their descriptions) are allowed to differ.
         cred = {
             k
             for k in ka ^ kb
-            if ".step.user.data." in k or ".step.reauth_confirm.data." in k
+            if any(
+                f".step.{step}.{part}." in k
+                for step in ("user", "reauth_confirm")
+                for part in ("data", "data_description")
+            )
         }
         if extra := (ka ^ kb) - cred:
             problems.append(f"{name} keys differ: {sorted(extra)}")

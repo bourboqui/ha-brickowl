@@ -55,8 +55,28 @@ API documentation:
 
 1. Sign in to Brick Owl and open <https://www.brickowl.com/api_docs>.
 2. Click the **API Keys** link at the top of the page.
-3. Create a key that can read orders and inventory.
-4. Paste it into the setup form. The form links to the same page.
+3. Create a key that can read orders and inventory, and note the **name**
+   you give it.
+4. In the setup form, enter the key's **name** exactly as it appears on
+   Brick Owl, then paste the **key**. The form links to the same page.
+
+Brick Owl checks that every request carries the name of the key it uses,
+so the setup form asks for both, and the name must match exactly.
+
+### Updating from 0.1.4 or earlier
+
+Version 0.1.4.1 adds the key's name. After updating, the integration stops
+until you enter it; your sensors, their history and your dashboards are
+kept.
+
+1. Restart Home Assistant after the update, if asked.
+2. Go to **Settings → Devices & services**. Brick Owl shows **Reconfigure**
+   (or a "re-authentication required" notice); click it.
+3. On Brick Owl, open <https://www.brickowl.com/api_docs> while signed in
+   and click **API Keys** at the top. Find the key you use for Home
+   Assistant and its name, or create a new key and note its name.
+4. Enter the name exactly as it appears on Brick Owl, paste the key, and
+   submit.
 
 ## Sensors
 

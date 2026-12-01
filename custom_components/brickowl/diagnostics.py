@@ -9,7 +9,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import MarketplaceConfigEntry
-from .const import CREDENTIAL_FIELDS
+from .const import CREDENTIAL_FIELDS, IDENTITY_FIELDS
 
 
 async def async_get_config_entry_diagnostics(
@@ -32,7 +32,9 @@ async def async_get_config_entry_diagnostics(
 
     return {
         "entry": {
-            "data": async_redact_data(dict(entry.data), set(CREDENTIAL_FIELDS)),
+            "data": async_redact_data(
+                dict(entry.data), {*CREDENTIAL_FIELDS, *IDENTITY_FIELDS}
+            ),
             "options": dict(entry.options),
         },
         "orders": {

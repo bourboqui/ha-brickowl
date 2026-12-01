@@ -19,7 +19,8 @@ def create_client(
     session: aiohttp.ClientSession, data: Mapping[str, Any]
 ) -> BrickOwlClient:
     """Build an API client from config entry data."""
-    return BrickOwlClient(session, api_key=data["api_key"])
+    # Brick Owl requires the User-Agent to match the key's name.
+    return BrickOwlClient(session, api_key=data["api_key"], user_agent=data["key_name"])
 
 
 def account_unique_id(data: Mapping[str, Any]) -> str:

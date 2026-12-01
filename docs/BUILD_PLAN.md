@@ -43,8 +43,12 @@ longer needed.
 
 Home Assistant's Marketplace offers an update only when a new GitHub
 release is published. Raise the version in `manifest.json` and `VERSION` in
-`api/client.py` together (a test checks they match), in both repos, then
-run `push_to_github.sh --full`. Changes that do not touch the integration
+`api/client.py` together (a test checks they match), then run
+`push_to_github.sh --full`. The repos can be on different versions: the
+script releases each repo whose version has no release yet and skips the
+other. A fix for one marketplace only takes a fourth number (0.1.4.1). Put
+upgrade steps users must follow in `docs/release-notes/v<version>.md`; the
+script puts them at the top of the release notes. Changes that do not touch the integration
 (docs, issue templates) need no release: push, then merge with `-m`.
 
 | Version | Date | Changes |
@@ -54,6 +58,7 @@ run `push_to_github.sh --full`. Changes that do not touch the integration
 | 0.1.2 | 2026-11-28 | Show all sensors and Hide optional sensors buttons |
 | 0.1.3 | 2026-11-28 | LEGO trademark notice (README, NOTICE, setup form, release notes); Buy Me a Coffee links |
 | 0.1.4 | 2026-11-29 | HACS review fixes: entities and device keep their IDs after reauth (existing entries migrated); all credential fields masked |
+| 0.1.4.1 | 2026-11-30 | Brick Owl only: setup asks for the API key's name and sends it as the User-Agent, which Brick Owl requires to match the key; existing entries are asked for it through reauth. BrickLink stays at 0.1.4 (it has the shared setup-form code, with no visible change) |
 
 ## Confirmed against live data
 

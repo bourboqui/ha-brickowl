@@ -26,9 +26,10 @@ _LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://api.brickowl.com/v1"
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=60)
-# Brick Owl's terms require a User-Agent unique to the tool. Keep the
-# version in step with manifest.json (a test checks this).
-VERSION = "0.1.4"
+# Keep the version in step with manifest.json (a test checks this).
+VERSION = "0.1.4.1"
+# Brick Owl requires the User-Agent to match the name given to the API key,
+# so callers pass that name; this is only the fallback.
 USER_AGENT = f"ha-brickowl/{VERSION} (+https://github.com/bourboqui/ha-brickowl)"
 # order/list returns at most 500 orders by default; 5,000 is the maximum.
 ORDER_LIST_LIMIT = 5000
@@ -155,11 +156,13 @@ class BrickOwlClient:
         session: aiohttp.ClientSession,
         *,
         api_key: str,
+        user_agent: str = USER_AGENT,
         base_url: str = BASE_URL,
     ) -> None:
-        """Store the session and the API key."""
+        """Store the session, the API key and the key's name."""
         self._session = session
         self._api_key = api_key
+        self._user_agent = user_agent
         self._base_url = base_url.rstrip("/")
 
     async def _get(self, path: str, params: Mapping[str, str] | None = None) -> Any:
@@ -170,7 +173,7 @@ class BrickOwlClient:
             async with self._session.get(
                 url,
                 params=query,
-                headers={"User-Agent": USER_AGENT},
+                headers={"User-Agent": self._user_agent},
                 timeout=REQUEST_TIMEOUT,
             ) as resp:
                 if resp.status == 429:

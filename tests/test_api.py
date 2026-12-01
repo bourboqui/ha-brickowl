@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import importlib
 import json
 from pathlib import Path
 import re
+from unittest.mock import MagicMock, patch
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -31,7 +33,9 @@ def _load(name: str):
 
 
 def _client(hass: HomeAssistant) -> BrickOwlClient:
-    return BrickOwlClient(async_get_clientsession(hass), api_key="test-key")
+    return BrickOwlClient(
+        async_get_clientsession(hass), api_key="test-key", user_agent="My Key"
+    )
 
 
 async def test_store_orders_one_unfiltered_call(
@@ -49,7 +53,8 @@ async def test_store_orders_one_unfiltered_call(
     assert query["key"] == "test-key"
     assert "status" not in query and "list_type" not in query
     assert query["limit"] == "5000"
-    assert aioclient_mock.mock_calls[0][3]["User-Agent"].startswith("ha-brickowl/")
+    # Brick Owl requires the User-Agent to be the key's name.
+    assert aioclient_mock.mock_calls[0][3]["User-Agent"] == "My Key"
 
     first, second = orders
     assert first.order_id == "7000001"
@@ -163,6 +168,13 @@ def test_user_agent_version_matches_manifest() -> None:
     )
     assert manifest["version"] == client_mod.VERSION
     assert client_mod.USER_AGENT.startswith(f"ha-brickowl/{manifest['version']} ")
+
+
+def test_client_sends_key_name_as_user_agent() -> None:
+    marketplace = importlib.import_module("custom_components.brickowl.marketplace")
+    with patch.object(marketplace, "BrickOwlClient") as client_cls:
+        marketplace.create_client(MagicMock(), {"api_key": "k", "key_name": "Shop"})
+    assert client_cls.call_args.kwargs["user_agent"] == "Shop"
 
 
 async def test_order_list_at_cap_warns(
